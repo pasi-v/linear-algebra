@@ -8,6 +8,7 @@ app/la_calc.cpp
 app/parser.cpp
 app/parser.hpp
 app/value.hpp
+include/graph/graph.hpp
 include/la/approx.hpp
 include/la/determinant.hpp
 include/la/eliminated_system.hpp
@@ -29,6 +30,7 @@ include/math_utils/math_utils.hpp
 include/utils/utils.hpp
 src/determinant.cpp
 src/eliminated_system.cpp
+src/graph.cpp
 src/linear_system.cpp
 src/matrix.cpp
 src/matrix_linear_systems.cpp
@@ -39,6 +41,7 @@ src/vector.cpp
 src/vector2d.cpp
 src/vector_algorithms.cpp
 tests/test_determinant.cpp
+tests/test_graph.cpp
 tests/test_linear_system.cpp
 tests/test_main.cpp
 tests/test_math_utils.cpp

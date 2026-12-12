@@ -1,0 +1,70 @@
+#ifndef GRAPH_HPP
+#define GRAPH_HPP
+
+#include <cstddef>
+
+#include <la/matrix.hpp>
+namespace graph {
+using la::Matrix;
+
+class Graph {
+  public:
+    /**
+     * @brief Consturct an empy Graph
+     * @param n the number of nodes (vertices)
+     * @param directed true if directed, false if undirected
+     */
+    Graph(std::size_t n, bool directed);
+
+    /**
+     * @brief Construct a Graph from matrix
+     * @param adjacency matrix describing the graph connections: 1 in (i, j)
+     * tells there is an edge between vertices i and j (from i to j if directed)
+     * @param directed true if directed, false if undirected
+     * @throws std::invalid_argument for a non-square matrix, entries other
+     * than 0/1, or a directed graph built from an asymmetric matrix
+     */
+    explicit Graph(const Matrix &adjacency, bool directed); // validates
+
+    /**
+     * @brief Add an edge from u to v
+     * @param u starting vertex of the edge
+     * @param v end vertex of the edge
+     * @throws std::out_of_range if v or u are greater than the
+     * size of the graph
+     *
+     * Sets both entries ((u, v) and (v, u)) if undirected
+     */
+    void add_edge(std::size_t u, std::size_t v);
+
+    /**
+     * @brief Does the graph have an edge from u to v
+     * @param u starting vertex
+     * @param v end vertex
+     * @return true if there is an edge from u to v, false otherwise
+     * @throws std::out_of_range if v or u are greater than the
+     * size of the graph
+     */
+    bool has_edge(std::size_t u, std::size_t v) const;
+
+    /**
+     * @return how many vertices the graph has
+     */
+    std::size_t vertex_count() const;
+
+    /**
+     * @return true if the graph is directed, false otherwise
+     */
+    bool is_directed() const;
+
+    /**
+     * @return the graph as an adjacency matrix
+     */
+    const Matrix &adjacency() const;
+  private:
+    Matrix A_;
+    bool directed_;
+};
+}
+
+#endif // GRAPH_HPP
