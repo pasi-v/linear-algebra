@@ -14,7 +14,7 @@ class Graph {
      * @param n the number of nodes (vertices)
      * @param directed true if directed, false if undirected
      */
-    Graph(std::size_t n, bool directed);
+    Graph(std::size_t n, bool directed) : A_(la::Matrix(n, n)), directed_(directed) {};
 
     /**
      * @brief Construct a Graph from matrix
@@ -50,17 +50,17 @@ class Graph {
     /**
      * @return how many vertices the graph has
      */
-    std::size_t vertex_count() const;
+    std::size_t vertex_count() const { return A_.cols(); };
 
     /**
      * @return true if the graph is directed, false otherwise
      */
-    bool is_directed() const;
+    bool is_directed() const { return directed_; };
 
     /**
      * @return the graph as an adjacency matrix
      */
-    const Matrix &adjacency() const;
+    const Matrix &adjacency() const { return A_; };
   private:
     Matrix A_;
     bool directed_;
