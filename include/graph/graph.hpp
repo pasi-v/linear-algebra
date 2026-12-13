@@ -24,13 +24,13 @@ class Graph {
      * @throws std::invalid_argument for a non-square matrix, entries other
      * than 0/1, or a directed graph built from an asymmetric matrix
      */
-    explicit Graph(const Matrix &adjacency, bool directed); // validates
+    explicit Graph(const Matrix &adjacency, bool directed);
 
     /**
      * @brief Add an edge from u to v
      * @param u starting vertex of the edge
      * @param v end vertex of the edge
-     * @throws std::out_of_range if v or u are greater than the
+     * @throws std::out_of_range if v or u are >= the
      * size of the graph
      *
      * Sets both entries ((u, v) and (v, u)) if undirected
@@ -42,7 +42,7 @@ class Graph {
      * @param u starting vertex
      * @param v end vertex
      * @return true if there is an edge from u to v, false otherwise
-     * @throws std::out_of_range if v or u are greater than the
+     * @throws std::out_of_range if v or u are >= the
      * size of the graph
      */
     bool has_edge(std::size_t u, std::size_t v) const;

@@ -20,4 +20,16 @@ Graph::Graph(const la::Matrix &adjacency, bool directed) {
     A_ = adjacency;
     directed_ = directed;
 }
+
+bool Graph::has_edge(std::size_t u, std::size_t v) const {
+    return A_.at(u, v) != 0;
+}
+
+void Graph::add_edge(std::size_t u, std::size_t v) {
+    A_.at(u, v) = 1;
+
+    if (!directed_) {
+        A_.at(v, u) = 1;
+    }
+}
 } // namespace graph

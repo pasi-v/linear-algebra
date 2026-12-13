@@ -2,10 +2,12 @@
 #include "graph/graph.hpp"
 
 TEST_CASE("Constructor") {
+    using graph::Graph;
+
     SUBCASE("Constructor, and getters work as expected") {
         std::size_t n = 3;
         bool is_directed = false;
-        graph::Graph g(n, is_directed);
+        Graph g(n, is_directed);
 
         la::Matrix A = g.adjacency();
 
@@ -13,6 +15,17 @@ TEST_CASE("Constructor") {
         CHECK_EQ(is_directed, g.is_directed());
         CHECK_EQ(n, A.rows());
         CHECK_EQ(n, A.cols());
+    }
+
+    SUBCASE("Empty graph has no edges") {
+        std::size_t n = 2;
+        Graph g(2, false);
+
+        for (size_t u = 0; u < n; u++) {
+            for (size_t v = 0; v < n; v++) {
+                CHECK_FALSE(g.has_edge(u, v));
+            }
+        }
     }
 }
 
@@ -43,5 +56,66 @@ TEST_CASE("Adjacency matrix constructor") {
         bool directed = false;
 
         CHECK_THROWS_AS(Graph g(A, directed), std::invalid_argument);
+    }
+}
+
+TEST_CASE("add/has_edge") {
+    using graph::Graph;
+
+    SUBCASE("Add edge that did not exist to undirectional graph") {
+        Graph g(2, false);
+        std::size_t u = 0;
+        std::size_t v = 1;
+        CHECK_FALSE(g.has_edge(u, v)); // redundant but being explicit
+
+        g.add_edge(u, v);
+
+        CHECK(g.has_edge(u, v));
+        CHECK(g.has_edge(v, u));
+    }
+
+    SUBCASE("Adding an edge that does exist does nothing") {
+        Graph g(2, false);
+        std::size_t u = 0;
+        std::size_t v = 1;
+        g.add_edge(u, v);
+
+        // Add again
+        g.add_edge(u, v);
+
+        CHECK(g.has_edge(u, v));
+        CHECK(g.has_edge(v, u));
+    }
+
+    SUBCASE("Add edge to directional graph does not add the opposite edge") {
+        Graph g(2, true);
+        std::size_t u = 0;
+        std::size_t v = 1;
+        CHECK_FALSE(g.has_edge(u, v)); // redundant but being explicit
+
+        g.add_edge(u, v);
+
+        CHECK(g.has_edge(u, v));
+        CHECK_FALSE(g.has_edge(v, u));
+    }
+
+    SUBCASE("Add edge throws if u is >= size of graph") {
+        Graph g(2, true);
+        CHECK_THROWS_AS(g.add_edge(2, 1), std::out_of_range);
+    }
+
+    SUBCASE("Add edge throws if v is >= size of graph") {
+        Graph g(2, true);
+        CHECK_THROWS_AS(g.add_edge(1, 2), std::out_of_range);
+    }
+
+    SUBCASE("has_edge throws if u is >= size of graph") {
+        Graph g(2, true);
+        CHECK_THROWS_AS(g.has_edge(2, 1), std::out_of_range);
+    }
+
+    SUBCASE("has_edge throws if v is >= size of graph") {
+        Graph g(2, true);
+        CHECK_THROWS_AS(g.has_edge(1, 2), std::out_of_range);
     }
 }
