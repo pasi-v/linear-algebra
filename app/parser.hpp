@@ -36,17 +36,27 @@ class Parser {
     std::size_t parse_unsigned();
 
     /**
-     * @brief Parse a vector literal like [1, 2, 3].
+     * @brief Parse a vector literal like [1, 2, 3] or (1, 2, 3).
      * @return the parsed elements.
-     * @throws std::runtime_error if the literal is malformed.
+     * @throws std::runtime_error if the literal is malformed, including a
+     * closing bracket that does not match the opening one.
      */
     std::vector<double> parse_vector_literal();
     /**
-     * @brief Parse a matrix literal like [[1,2],[3,4]].
+     * @brief Parse a matrix literal like [[1,2],[3,4]] or ((1,2),(3,4)).
+     *
+     * Each bracket pair is matched on its own, so [(1,2),(3,4)] is accepted.
+     *
      * @return the parsed rows.
      * @throws std::runtime_error if the literal is malformed.
      */
     std::vector<std::vector<double>> parse_matrix_literal();
+    /**
+     * @brief Check whether a vector or matrix literal follows, skipping
+     * leading whitespace but consuming nothing else.
+     * @return true if the next character is '[' or '(', false otherwise.
+     */
+    bool at_literal();
 
     /**
      * @brief Consume a character if present, skipping leading whitespace.
@@ -82,6 +92,13 @@ class Parser {
   private:
     /** @brief Advance past whitespace. */
     void skip_ws();
+    /**
+     * @brief Consume the '[' or '(' that opens a literal.
+     * @param what the kind of literal, for the error message.
+     * @return the closing character that matches it: ']' or ')'.
+     * @throws std::runtime_error if neither opening character is present.
+     */
+    char open_literal(const std::string &what);
 
     std::string input_;
     std::size_t pos_;

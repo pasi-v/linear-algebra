@@ -314,3 +314,23 @@ TEST_CASE("evaluator matrix multiplication") {
         CHECK(contains(result.err, "must be a matrix"));
     }
 }
+
+TEST_CASE("evaluator accepts parentheses in literals") {
+    std::unordered_map<std::string, Value> symbols;
+
+    SUBCASE("vector") {
+        CHECK(run_line("vec v = (1, 2, 3)", symbols).err.empty());
+        CHECK(run_line("print v", symbols).out == "[ 1, 2, 3 ]\n");
+    }
+
+    SUBCASE("matrix") {
+        CHECK(run_line("mat M = ((1, 2), (3, 4))", symbols).err.empty());
+        CHECK(run_line("det M", symbols).out == "-2\n");
+    }
+
+    SUBCASE("mismatched brackets are an error") {
+        auto result = run_line("vec v = (1, 2]", symbols);
+        CHECK(contains(result.err, "expected ')' to end vector literal"));
+        CHECK(symbols.count("v") == 0);
+    }
+}

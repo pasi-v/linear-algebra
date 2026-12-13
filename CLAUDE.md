@@ -111,7 +111,10 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
    `Parser`, call into `la::` / `graph::`, write to `out`/`err`.
 3. `parser.cpp` — hand-written recursive-descent tokenizer for identifiers,
    numbers, non-negative integers (`parse_unsigned`, for counts and vertex
-   indices), and `[...]` / `[[...]]` literals.
+   indices), and vector / matrix literals. Literals take `(...)` or `[...]`
+   (`((1,2),(3,4))`, `[[1,2],[3,4]]`), each closing bracket matching its own
+   opening one; output still prints `[ ]` because it comes from the library's
+   `operator<<`.
 4. `value.hpp` — `Value`, a struct around
    `std::variant<la::Vector, la::Matrix, graph::Graph>`, held in the symbol
    table (`std::unordered_map<std::string, Value>`).

@@ -101,6 +101,15 @@ TEST_CASE("graph and digraph build from an adjacency matrix") {
     }
 }
 
+TEST_CASE("graph accepts an adjacency matrix in parentheses") {
+    std::unordered_map<std::string, Value> symbols;
+    CHECK(run_line("graph g = ((0, 1), (1, 0))", symbols).err.empty());
+
+    CHECK(run_line("print g", symbols).out ==
+          "undirected graph, 2 vertices\n"
+          "[ [ 0, 1 ]\n[ 1, 0 ] ]\n");
+}
+
 TEST_CASE("edge adds edges to a graph in place") {
     std::unordered_map<std::string, Value> symbols;
 

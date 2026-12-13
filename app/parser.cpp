@@ -65,24 +65,23 @@ std::size_t Parser::parse_unsigned() {
 }
 
 std::vector<double> Parser::parse_vector_literal() {
-    expect('[', "expected '[' to start vector literal");
-    skip_ws();
+    const char close = open_literal("vector");
     std::vector<double> values;
-    if (consume(']')) {
+    if (consume(close)) {
         return values;
     }
     values.push_back(parse_number());
     while (consume(',')) {
         values.push_back(parse_number());
     }
-    expect(']', "expected ']' to end vector literal");
+    expect(close, std::string("expected '") + close +
+                      "' to end vector literal");
     return values;
 }
 
 std::vector<std::vector<double>> Parser::parse_matrix_literal() {
-    expect('[', "expected '[' to start matrix literal");
-    skip_ws();
-    if (consume(']')) {
+    const char close = open_literal("matrix");
+    if (consume(close)) {
         throw std::runtime_error("matrix literal must contain rows");
     }
     std::vector<std::vector<double>> rows;
@@ -96,7 +95,8 @@ std::vector<std::vector<double>> Parser::parse_matrix_literal() {
             throw std::runtime_error("matrix rows must not be empty");
         }
     }
-    expect(']', "expected ']' to end matrix literal");
+    expect(close, std::string("expected '") + close +
+                      "' to end matrix literal");
     const std::size_t cols = rows.front().size();
     for (const auto &row : rows) {
         if (row.size() != cols) {
@@ -113,6 +113,19 @@ bool Parser::consume(char c) {
         return true;
     }
     return false;
+}
+
+bool Parser::at_literal() { return peek('[') || peek('('); }
+
+char Parser::open_literal(const std::string &what) {
+    if (consume('[')) {
+        return ']';
+    }
+    if (consume('(')) {
+        return ')';
+    }
+    throw std::runtime_error("expected '[' or '(' to start " + what +
+                             " literal");
 }
 
 bool Parser::peek(char c) {

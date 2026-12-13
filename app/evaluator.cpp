@@ -48,8 +48,9 @@ std::string trim(std::string s) {
 
 void print_help(std::ostream &out) {
     out << "Commands:\n"
-        << "  vec <name> = [1, 2, 3]\n"
-        << "  mat <name> = [[1,2],[3,4]]\n"
+        << "  vec <name> = (1, 2, 3)\n"
+        << "  mat <name> = ((1,2),(3,4))\n"
+        << "  (square brackets work too: [1, 2, 3], [[1,2],[3,4]])\n"
         << "  dot <vecA> <vecB>\n"
         << "  det <mat>\n"
         << "  mul <M1> <M2>\n"
@@ -65,7 +66,7 @@ void print_help(std::ostream &out) {
         << "  graph <name> <n>         undirected graph with n vertices\n"
         << "  digraph <name> <n>       directed graph with n vertices\n"
         << "  graph <name> = <M>       from adjacency matrix M\n"
-        << "  digraph <name> = <M>     (M a [[...]] literal or a matrix)\n"
+        << "  digraph <name> = <M>     (M a ((...)) literal or a matrix)\n"
         << "  edge <graph> <u> <v>     add an edge (u to v if directed)\n"
         << "  adj <name> <graph>       store adjacency matrix as <name>\n"
         << "\nOther:\n"
@@ -392,7 +393,7 @@ void handle_graph(Parser &p,
 
     if (p.consume('=')) {
         la::Matrix adjacency;
-        if (p.peek('[')) {
+        if (p.at_literal()) {
             adjacency = make_matrix(p.parse_matrix_literal());
         } else {
             std::string source = p.parse_identifier();
