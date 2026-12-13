@@ -22,7 +22,7 @@ class Graph {
      * tells there is an edge between vertices i and j (from i to j if directed)
      * @param directed true if directed, false if undirected
      * @throws std::invalid_argument for a non-square matrix, entries other
-     * than 0/1, or a directed graph built from an asymmetric matrix
+     * than 0/1, or an undirected graph built from an asymmetric matrix
      */
     explicit Graph(const Matrix &adjacency, bool directed);
 

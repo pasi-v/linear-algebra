@@ -57,6 +57,11 @@ TEST_CASE("Adjacency matrix constructor") {
 
         CHECK_THROWS_AS(Graph g(A, directed), std::invalid_argument);
     }
+
+    SUBCASE("Asymmetric matrix for undirected graph") {
+        Matrix A(2, 2, {0, 1, 0, 0});
+        CHECK_THROWS_AS(Graph(A, false), std::invalid_argument);
+    }
 }
 
 TEST_CASE("add/has_edge") {

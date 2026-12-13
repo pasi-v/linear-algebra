@@ -1,5 +1,6 @@
 #include "graph/graph.hpp"
 #include "la/matrix.hpp"
+#include "la/matrix_transforms.hpp"
 
 namespace graph {
 Graph::Graph(const la::Matrix &adjacency, bool directed) {
@@ -15,6 +16,10 @@ Graph::Graph(const la::Matrix &adjacency, bool directed) {
                 throw std::invalid_argument("adjacency entries must be 0/1");
             }
         }
+    }
+
+    if (!directed && !la::is_symmetric(adjacency)) {
+        throw std::invalid_argument("undirected matrix must be symmetric");
     }
 
     A_ = adjacency;
