@@ -14,7 +14,7 @@ class Graph {
      * @param n the number of nodes (vertices)
      * @param directed true if directed, false if undirected
      */
-    Graph(std::size_t n, bool directed) : A_(la::Matrix(n, n)), directed_(directed) {};
+    explicit Graph(std::size_t n, bool directed) : A_(la::Matrix(n, n)), directed_(directed) {};
 
     /**
      * @brief Construct a Graph from matrix
