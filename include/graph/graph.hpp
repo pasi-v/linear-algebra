@@ -1,33 +1,34 @@
-#ifndef GRAPH_HPP
-#define GRAPH_HPP
+#ifndef GRAPH_GRAPH_HPP
+#define GRAPH_GRAPH_HPP
 
 #include <cstddef>
 
-#include <la/matrix.hpp>
+#include "la/matrix.hpp"
 namespace graph {
-using la::Matrix;
 
 class Graph {
   public:
     /**
-     * @brief Consturct an empy Graph
+     * @brief Constuct an empy Graph
      * @param n the number of nodes (vertices)
      * @param directed true if directed, false if undirected
      */
-    explicit Graph(std::size_t n, bool directed) : A_(la::Matrix(n, n)), directed_(directed) {};
+    explicit Graph(std::size_t n, bool directed)
+        : A_(la::Matrix(n, n)), directed_(directed) {};
 
     /**
      * @brief Construct a Graph from matrix
      * @param adjacency matrix describing the graph connections: 1 in (i, j)
-     * tells there is an edge between vertices i and j (from i to j if directed)
+     * tells there is an edge between vertices i and j (from i to j if
+     * directed)
      * @param directed true if directed, false if undirected
      * @throws std::invalid_argument for a non-square matrix, entries other
      * than 0/1, or an undirected graph built from an asymmetric matrix
      */
-    explicit Graph(const Matrix &adjacency, bool directed);
+    explicit Graph(const la::Matrix &adjacency, bool directed);
 
     /**
-     * @brief Add an edge from u to v
+     * @brief Add an edge from u to v, allowed to be same vertex
      * @param u starting vertex of the edge
      * @param v end vertex of the edge
      * @throws std::out_of_range if v or u are >= the
@@ -60,11 +61,12 @@ class Graph {
     /**
      * @return the graph as an adjacency matrix
      */
-    const Matrix &adjacency() const { return A_; };
+    const la::Matrix &adjacency() const { return A_; };
+
   private:
-    Matrix A_;
+    la::Matrix A_;
     bool directed_;
 };
-}
+} // namespace graph
 
-#endif // GRAPH_HPP
+#endif // GRAPH_GRAPH_HPP
