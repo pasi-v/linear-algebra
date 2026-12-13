@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstdlib>
+#include <limits>
 #include <stdexcept>
 
 Parser::Parser(std::string input) : input_(std::move(input)), pos_(0) {}
@@ -29,6 +30,37 @@ double Parser::parse_number() {
         throw std::runtime_error("expected number");
     }
     pos_ = static_cast<std::size_t>(end - input_.c_str());
+    return value;
+}
+
+std::size_t Parser::parse_unsigned() {
+    skip_ws();
+    const std::size_t start = pos_;
+    while (pos_ < input_.size() &&
+           std::isdigit(static_cast<unsigned char>(input_[pos_]))) {
+        ++pos_;
+    }
+    // Reject "2.5", "1e3" and "12abc" here rather than leaving the tail
+    // for the next parse call to trip over with a less helpful message.
+    const bool followed_by_more =
+        pos_ < input_.size() &&
+        (input_[pos_] == '.' || input_[pos_] == '_' ||
+         std::isalnum(static_cast<unsigned char>(input_[pos_])));
+    if (pos_ == start || followed_by_more) {
+        pos_ = start;
+        throw std::runtime_error("expected non-negative integer");
+    }
+
+    constexpr std::size_t max = std::numeric_limits<std::size_t>::max();
+    std::size_t value = 0;
+    for (std::size_t i = start; i < pos_; ++i) {
+        const auto digit = static_cast<std::size_t>(input_[i] - '0');
+        if (value > (max - digit) / 10) {
+            pos_ = start;
+            throw std::runtime_error("integer is too large");
+        }
+        value = value * 10 + digit;
+    }
     return value;
 }
 
@@ -81,6 +113,11 @@ bool Parser::consume(char c) {
         return true;
     }
     return false;
+}
+
+bool Parser::peek(char c) {
+    skip_ws();
+    return pos_ < input_.size() && input_[pos_] == c;
 }
 
 void Parser::expect(char c, const std::string &msg) {

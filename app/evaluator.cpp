@@ -61,6 +61,14 @@ void print_help(std::ostream &out) {
         << "  lin_indep <M1> <M2> ... <Mn>\n"
         << "  solve <A> <b>\n"
         << "  print <name>\n"
+        << "\nGraph commands:\n"
+        << "  graph <name> <n>         undirected graph with n vertices\n"
+        << "  digraph <name> <n>       directed graph with n vertices\n"
+        << "  graph <name> = <M>       from adjacency matrix M\n"
+        << "  digraph <name> = <M>     (M a [[...]] literal or a matrix)\n"
+        << "  edge <graph> <u> <v>     add an edge (u to v if directed)\n"
+        << "  adj <name> <graph>       store adjacency matrix as <name>\n"
+        << "\nOther:\n"
         << "  help\n"
         << "  quit | exit\n";
 }
@@ -82,7 +90,7 @@ void handle_vec(Parser &p, std::unordered_map<std::string, Value> &symbols) {
     p.expect('=', "expected '=' after vector name");
     auto values = p.parse_vector_literal();
     p.expect_end();
-    Value v{Value::Kind::Vector, make_vector(values), la::Matrix(0, 0)};
+    Value v{make_vector(values)};
     set_symbol(symbols, std::move(name), std::move(v));
 }
 
@@ -91,7 +99,7 @@ void handle_mat(Parser &p, std::unordered_map<std::string, Value> &symbols) {
     p.expect('=', "expected '=' after matrix name");
     auto rows = p.parse_matrix_literal();
     p.expect_end();
-    Value m{Value::Kind::Matrix, la::Vector(), make_matrix(rows)};
+    Value m{make_matrix(rows)};
     set_symbol(symbols, std::move(name), std::move(m));
 }
 
@@ -106,10 +114,10 @@ void handle_dot(Parser &p,
     }
     const Value &va = symbols.at(a);
     const Value &vb = symbols.at(b);
-    if (va.kind != Value::Kind::Vector || vb.kind != Value::Kind::Vector) {
+    if (!va.is_vector() || !vb.is_vector()) {
         throw std::runtime_error("dot expects two vectors");
     }
-    out << dot(va.vec, vb.vec) << "\n";
+    out << dot(va.as_vector(), vb.as_vector()) << "\n";
 }
 
 void handle_det(Parser &p,
@@ -121,10 +129,10 @@ void handle_det(Parser &p,
         throw std::runtime_error("unknown symbol");
     }
     const Value &v = symbols.at(name);
-    if (v.kind != Value::Kind::Matrix) {
+    if (!v.is_matrix()) {
         throw std::runtime_error("det expects a matrix");
     }
-    out << la::determinant(v.mat) << "\n";
+    out << la::determinant(v.as_matrix()) << "\n";
 }
 
 void handle_mul(Parser &p,
@@ -137,14 +145,14 @@ void handle_mul(Parser &p,
         throw std::runtime_error("unknown symbol");
     }
     const Value &vA = symbols.at(A);
-    if (vA.kind != Value::Kind::Matrix) {
+    if (!vA.is_matrix()) {
         throw std::runtime_error("mul: " + A + " must be a matrix");
     }
     const Value &vB = symbols.at(B);
-    if (vB.kind != Value::Kind::Matrix) {
+    if (!vB.is_matrix()) {
         throw std::runtime_error("mul: " + B + " must be a matrix");
     }
-    out << vA.mat * vB.mat << "\n";
+    out << vA.as_matrix() * vB.as_matrix() << "\n";
 }
 
 void handle_rref(Parser &p,
@@ -156,10 +164,10 @@ void handle_rref(Parser &p,
         throw std::runtime_error("unknown symbol");
     }
     const Value &v = symbols.at(name);
-    if (v.kind != Value::Kind::Matrix) {
+    if (!v.is_matrix()) {
         throw std::runtime_error("rref expects a matrix");
     }
-    out << la::rref(v.mat).R;
+    out << la::rref(v.as_matrix()).R << "\n";
 }
 
 void handle_inv(Parser &p,
@@ -171,12 +179,12 @@ void handle_inv(Parser &p,
         throw std::runtime_error("unknown symbol");
     }
     const Value &v = symbols.at(name);
-    if (v.kind != Value::Kind::Matrix) {
+    if (!v.is_matrix()) {
         throw std::runtime_error("inv expects a matrix");
     }
     la::Matrix result;
-    if (la::inverse(v.mat, result)) {
-        out << result;
+    if (la::inverse(v.as_matrix(), result)) {
+        out << result << "\n";
     } else {
         out << "matrix is not invertible\n";
     }
@@ -191,10 +199,16 @@ void handle_print(Parser &p,
         throw std::runtime_error("unknown symbol");
     }
     const Value &v = symbols.at(name);
-    if (v.kind == Value::Kind::Vector) {
-        out << v.vec << "\n";
+    if (v.is_vector()) {
+        out << v.as_vector() << "\n";
+    } else if (v.is_matrix()) {
+        out << v.as_matrix() << "\n";
     } else {
-        out << v.mat;
+        const graph::Graph &g = v.as_graph();
+        const std::size_t n = g.vertex_count();
+        out << (g.is_directed() ? "directed" : "undirected") << " graph, " << n
+            << (n == 1 ? " vertex" : " vertices") << "\n"
+            << g.adjacency() << "\n";
     }
 }
 
@@ -219,7 +233,7 @@ void handle_in_span(Parser &p,
         throw std::runtime_error("unknown symbol: " + b_name);
     }
     const Value &b_val = symbols.at(b_name);
-    if (b_val.kind != Value::Kind::Vector) {
+    if (!b_val.is_vector()) {
         throw std::runtime_error("in_span: " + b_name + " must be a vector");
     }
 
@@ -229,12 +243,13 @@ void handle_in_span(Parser &p,
         throw std::runtime_error("unknown symbol: " + first);
     }
 
-    if (symbols.at(first).kind == Value::Kind::Matrix) {
+    if (symbols.at(first).is_matrix()) {
         // Matrix form: in_span <b> <A>
         if (spanning_names.size() > 1) {
             throw std::runtime_error("in_span: cannot mix matrix and vector arguments");
         }
-        bool result = la::is_in_span(symbols.at(first).mat, b_val.vec);
+        bool result =
+            la::is_in_span(symbols.at(first).as_matrix(), b_val.as_vector());
         out << (result ? "true" : "false") << "\n";
         return;
     }
@@ -247,13 +262,13 @@ void handle_in_span(Parser &p,
             throw std::runtime_error("unknown symbol: " + name);
         }
         const Value &v = symbols.at(name);
-        if (v.kind != Value::Kind::Vector) {
+        if (!v.is_vector()) {
             throw std::runtime_error("in_span: cannot mix matrix and vector arguments");
         }
-        spanning_vectors.push_back(v.vec);
+        spanning_vectors.push_back(v.as_vector());
     }
 
-    bool result = la::is_in_span(spanning_vectors, b_val.vec);
+    bool result = la::is_in_span(spanning_vectors, b_val.as_vector());
     out << (result ? "true" : "false") << "\n";
 }
 
@@ -276,7 +291,7 @@ void handle_lin_indep(Parser &p,
         throw std::runtime_error("unknown symbol: " + first);
     }
 
-    if (symbols.at(first).kind == Value::Kind::Matrix) {
+    if (symbols.at(first).is_matrix()) {
         // Matrix form: lin_indep <M1> <M2> ... <Mn>
         std::vector<la::Matrix> matrices;
         for (const auto &name : names) {
@@ -284,11 +299,11 @@ void handle_lin_indep(Parser &p,
                 throw std::runtime_error("unknown symbol: " + name);
             }
             const Value &v = symbols.at(name);
-            if (v.kind != Value::Kind::Matrix) {
+            if (!v.is_matrix()) {
                 throw std::runtime_error(
                     "lin_indep: cannot mix matrix and vector arguments");
             }
-            matrices.push_back(v.mat);
+            matrices.push_back(v.as_matrix());
         }
         bool result = la::are_linearly_independent(matrices);
         out << (result ? "true" : "false") << "\n";
@@ -302,10 +317,10 @@ void handle_lin_indep(Parser &p,
             throw std::runtime_error("unknown symbol: " + name);
         }
         const Value &v = symbols.at(name);
-        if (v.kind != Value::Kind::Vector) {
+        if (!v.is_vector()) {
             throw std::runtime_error("lin_indep: " + name + " must be a vector");
         }
-        vectors.push_back(v.vec);
+        vectors.push_back(v.as_vector());
     }
 
     bool result = la::are_linearly_independent(vectors);
@@ -326,7 +341,7 @@ void handle_solve(Parser &p,
         throw std::runtime_error("unknown symbol: " + A_name);
     }
     const Value &A_val = symbols.at(A_name);
-    if (A_val.kind != Value::Kind::Matrix) {
+    if (!A_val.is_matrix()) {
         throw std::runtime_error("solve: " + A_name + " must be a matrix");
     }
 
@@ -335,11 +350,12 @@ void handle_solve(Parser &p,
         throw std::runtime_error("unknown symbol: " + b_name);
     }
     const Value &b_val = symbols.at(b_name);
-    if (b_val.kind != Value::Kind::Vector) {
+    if (!b_val.is_vector()) {
         throw std::runtime_error("solve: " + b_name + " must be a vector");
     }
 
-    la::LinearSystemSolution solution = la::solve(A_val.mat, b_val.vec);
+    la::LinearSystemSolution solution =
+        la::solve(A_val.as_matrix(), b_val.as_vector());
     if (solution.has_solution()) {
         if (solution.is_infinite()) {
             out << "particular: " << solution.particular << "\n";
@@ -359,6 +375,91 @@ void handle_solve(Parser &p,
     else {
         out << "no solution" << "\n";
     }
+}
+
+// Largest graph the REPL builds. A bigger adjacency matrix is unreadable
+// when printed, and n x n doubles grow fast: 1000 vertices is already 8 MB.
+constexpr std::size_t max_vertex_count = 1000;
+
+// graph <name> <n>          | digraph <name> <n>
+// graph <name> = [[...]]    | digraph <name> = [[...]]
+// graph <name> = <matrix>   | digraph <name> = <matrix>
+void handle_graph(Parser &p,
+                  std::unordered_map<std::string, Value> &symbols,
+                  bool directed) {
+    const std::string cmd = directed ? "digraph" : "graph";
+    std::string name = p.parse_identifier();
+
+    if (p.consume('=')) {
+        la::Matrix adjacency;
+        if (p.peek('[')) {
+            adjacency = make_matrix(p.parse_matrix_literal());
+        } else {
+            std::string source = p.parse_identifier();
+            if (!symbols.count(source)) {
+                throw std::runtime_error("unknown symbol: " + source);
+            }
+            const Value &v = symbols.at(source);
+            if (!v.is_matrix()) {
+                throw std::runtime_error(cmd + ": " + source +
+                                         " must be a matrix");
+            }
+            adjacency = v.as_matrix();
+        }
+        p.expect_end();
+        set_symbol(symbols, std::move(name),
+                   Value{graph::Graph(adjacency, directed)});
+        return;
+    }
+
+    std::size_t n = p.parse_unsigned();
+    p.expect_end();
+    if (n > max_vertex_count) {
+        throw std::runtime_error(cmd + ": at most " +
+                                 std::to_string(max_vertex_count) +
+                                 " vertices");
+    }
+    set_symbol(symbols, std::move(name), Value{graph::Graph(n, directed)});
+}
+
+// edge <graph> <u> <v>: adds the edge to the graph in place.
+void handle_edge(Parser &p, std::unordered_map<std::string, Value> &symbols) {
+    std::string name = p.parse_identifier();
+    std::size_t u = p.parse_unsigned();
+    std::size_t v = p.parse_unsigned();
+    p.expect_end();
+    if (!symbols.count(name)) {
+        throw std::runtime_error("unknown symbol: " + name);
+    }
+    Value &val = symbols.at(name);
+    if (!val.is_graph()) {
+        throw std::runtime_error("edge: " + name + " must be a graph");
+    }
+    graph::Graph &g = val.as_graph();
+    const std::size_t n = g.vertex_count();
+    if (n == 0) {
+        throw std::runtime_error("edge: " + name + " has no vertices");
+    }
+    if (u >= n || v >= n) {
+        throw std::runtime_error("edge: vertices of " + name + " are 0 to " +
+                                 std::to_string(n - 1));
+    }
+    g.add_edge(u, v);
+}
+
+// adj <matrix> <graph>: stores a copy of the graph's adjacency matrix.
+void handle_adj(Parser &p, std::unordered_map<std::string, Value> &symbols) {
+    std::string target = p.parse_identifier();
+    std::string source = p.parse_identifier();
+    p.expect_end();
+    if (!symbols.count(source)) {
+        throw std::runtime_error("unknown symbol: " + source);
+    }
+    const Value &v = symbols.at(source);
+    if (!v.is_graph()) {
+        throw std::runtime_error("adj: " + source + " must be a graph");
+    }
+    set_symbol(symbols, std::move(target), Value{v.as_graph().adjacency()});
 }
 } // namespace
 
@@ -428,6 +529,18 @@ bool execute_line(const std::string &line,
         }
         if (cmd == "solve") {
             handle_solve(p, symbols, out);
+            return true;
+        }
+        if (cmd == "graph" || cmd == "digraph") {
+            handle_graph(p, symbols, cmd == "digraph");
+            return true;
+        }
+        if (cmd == "edge") {
+            handle_edge(p, symbols);
+            return true;
+        }
+        if (cmd == "adj") {
+            handle_adj(p, symbols);
             return true;
         }
 

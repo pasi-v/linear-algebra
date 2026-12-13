@@ -27,6 +27,9 @@
 ### la_calc application
 
 - take libedit into use
+- walks of length k in a graph: `adj A g` gives A, but `mul` only prints its
+  result, so A^k can't be computed beyond k = 2. Needs either a stored result
+  (`mul A2 A A`) or a power command on top of a library `la::power(A, k)`.
 
 
 ## Exploration and learning

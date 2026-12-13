@@ -26,6 +26,14 @@ class Parser {
      * @throws std::runtime_error if no number is present.
      */
     double parse_number();
+    /**
+     * @brief Parse a non-negative integer, such as a count or an index.
+     * @return the parsed value.
+     * @throws std::runtime_error if no non-negative integer is present (a
+     * sign, decimal point or exponent is rejected), or it does not fit in
+     * std::size_t.
+     */
+    std::size_t parse_unsigned();
 
     /**
      * @brief Parse a vector literal like [1, 2, 3].
@@ -46,6 +54,13 @@ class Parser {
      * @return true if the character was consumed, false otherwise.
      */
     bool consume(char c);
+    /**
+     * @brief Check whether the next character is c, skipping leading
+     * whitespace but consuming nothing else.
+     * @param c the character to look for.
+     * @return true if the next character is c, false otherwise.
+     */
+    bool peek(char c);
     /**
      * @brief Require a character, or throw with the provided message.
      * @param c the character to require.

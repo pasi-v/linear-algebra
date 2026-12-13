@@ -2,6 +2,8 @@
 
 #include "parser.hpp"
 
+#include <stdexcept>
+
 TEST_CASE("parse_identifier consumes valid tokens") {
     Parser p("alpha_1 rest");
     CHECK(p.parse_identifier() == "alpha_1");
@@ -30,4 +32,27 @@ TEST_CASE("parse_matrix_literal parses rows") {
     REQUIRE(m[1].size() == 2);
     CHECK(m[0][0] == doctest::Approx(1.0));
     CHECK(m[1][1] == doctest::Approx(4.0));
+}
+
+TEST_CASE("parse_unsigned parses non-negative integers") {
+    Parser p("0 42");
+    CHECK(p.parse_unsigned() == 0);
+    CHECK(p.parse_unsigned() == 42);
+}
+
+TEST_CASE("parse_unsigned rejects what is not a non-negative integer") {
+    CHECK_THROWS_AS(Parser("-1").parse_unsigned(), std::runtime_error);
+    CHECK_THROWS_AS(Parser("2.5").parse_unsigned(), std::runtime_error);
+    CHECK_THROWS_AS(Parser("1e3").parse_unsigned(), std::runtime_error);
+    CHECK_THROWS_AS(Parser("abc").parse_unsigned(), std::runtime_error);
+    CHECK_THROWS_AS(Parser("").parse_unsigned(), std::runtime_error);
+    CHECK_THROWS_AS(Parser("99999999999999999999999").parse_unsigned(),
+                    std::runtime_error);
+}
+
+TEST_CASE("peek looks at the next character without consuming it") {
+    Parser p("  [1]");
+    CHECK(p.peek('['));
+    CHECK_FALSE(p.peek(']'));
+    CHECK(p.consume('['));
 }

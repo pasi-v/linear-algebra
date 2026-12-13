@@ -106,16 +106,24 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
 
 1. `la_calc.cpp` — read a line, dispatch to `execute_line`.
 2. `evaluator.cpp` — dispatch on the first token (`vec`, `mat`, `dot`, `det`,
-   `rref`, `in_span`, `lin_indep`, `print`, `help`, `quit`/`exit`), parse the
-   rest with `Parser`, call into `la::`, write to `out`/`err`.
+   `mul`, `rref`, `inv`, `in_span`, `lin_indep`, `solve`, `graph`/`digraph`,
+   `edge`, `adj`, `print`, `help`, `quit`/`exit`), parse the rest with
+   `Parser`, call into `la::` / `graph::`, write to `out`/`err`.
 3. `parser.cpp` — hand-written recursive-descent tokenizer for identifiers,
-   numbers, and `[...]` / `[[...]]` literals.
-4. `value.hpp` — `Value { Kind, la::Vector, la::Matrix }` tagged-union-ish
-   struct held in the symbol table (`std::unordered_map<std::string, Value>`).
+   numbers, non-negative integers (`parse_unsigned`, for counts and vertex
+   indices), and `[...]` / `[[...]]` literals.
+4. `value.hpp` — `Value`, a struct around
+   `std::variant<la::Vector, la::Matrix, graph::Graph>`, held in the symbol
+   table (`std::unordered_map<std::string, Value>`).
 
-Both payloads (`vec`, `mat`) are always constructed even when only one is
-used — see how `evaluator.cpp` builds `Value { Kind::Vector, v, Matrix(0, 0) }`.
-Match that pattern when adding new value kinds.
+Only the active payload exists. Build values as `Value{make_vector(...)}` /
+`Value{graph::Graph(n, directed)}`, test the kind with `is_vector()` /
+`is_matrix()` / `is_graph()`, and read it with `as_vector()` / `as_matrix()` /
+`as_graph()` (which throw `std::bad_variant_access` on the wrong kind). To add
+a value kind, add it to the variant and give it an `is_*` / `as_*` pair.
+
+Values are immutable once defined, except graphs: `edge` adds an edge to an
+existing graph in place.
 
 REPL tests in `app/app_checks/` drive `execute_line` with streams and assert
 on captured `out`/`err`; mirror that style for new commands.
