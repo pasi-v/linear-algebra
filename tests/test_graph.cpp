@@ -62,6 +62,11 @@ TEST_CASE("Adjacency matrix constructor") {
         Matrix A(2, 2, {0, 1, 0, 0});
         CHECK_THROWS_AS(Graph(A, false), std::invalid_argument);
     }
+
+    SUBCASE("Zero-size matrix does not throw") {
+        Matrix A(0, 0);
+        CHECK_NOTHROW(Graph(A, false));
+    }
 }
 
 TEST_CASE("add/has_edge") {
