@@ -27,6 +27,14 @@ TEST_CASE("Constructor") {
             }
         }
     }
+
+    SUBCASE("Negative n throws") {
+        CHECK_THROWS_AS(Graph g(-1, false), std::invalid_argument);
+    }
+
+    SUBCASE("Zero-size graph does not throw") {
+        CHECK_NOTHROW(Graph g(0, false));
+    }
 }
 
 TEST_CASE("Adjacency matrix constructor") {

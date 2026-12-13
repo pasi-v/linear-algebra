@@ -4,6 +4,8 @@
 #include <cstddef>
 
 #include "la/matrix.hpp"
+#include "utils/utils.hpp"
+
 namespace graph {
 
 class Graph {
@@ -15,6 +17,9 @@ class Graph {
      */
     explicit Graph(std::size_t n, bool directed)
         : A_(la::Matrix(n, n)), directed_(directed) {};
+
+    explicit Graph(int n, bool directed)
+        : Graph(utils::check_nonnegative(n, "vertex count"), directed) {}
 
     /**
      * @brief Construct a Graph from matrix
