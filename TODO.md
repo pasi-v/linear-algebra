@@ -24,6 +24,10 @@
   - other transformations from the section
 
 
+### Library bugs
+
+- `Matrix(rows, cols)` doesn't guard `rows * cols` against `size_t` overflow: a huge size wraps to a small allocation while `rows()`/`cols()` report the full size.
+
 ### la_calc application
 
 - take libedit into use
