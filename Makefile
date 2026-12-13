@@ -104,7 +104,7 @@ coverage-html: coverage
 # Reformat source files
 format:
 	$(CLANG_FORMAT) -i $(LIB_SRCS) $(TEST_SRCS) \
-		$(wildcard include/la/*.hpp)
+	        $(wildcard include/la/*.hpp) $(wildcard include/graph/*.hpp)
 
 # Clean build artifacts
 clean:
