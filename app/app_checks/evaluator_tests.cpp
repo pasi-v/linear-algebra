@@ -87,8 +87,8 @@ TEST_CASE("evaluator reports a singular matrix as not invertible") {
     CHECK(run_line("mat S = [[1, 2], [2, 4]]", symbols).err.empty());
 
     auto result = run_line("inv S", symbols);
-    CHECK(result.err.empty());
-    CHECK(contains(result.out, "matrix is not invertible"));
+    CHECK(result.out.empty());
+    CHECK(contains(result.err, "inv: S is not invertible"));
 }
 
 TEST_CASE("evaluator inv rejects a non-square matrix") {

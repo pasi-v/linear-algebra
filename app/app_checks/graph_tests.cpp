@@ -160,15 +160,21 @@ TEST_CASE("edge adds edges to a graph in place") {
     }
 }
 
-TEST_CASE("adj stores the adjacency matrix as a matrix value") {
+TEST_CASE("adj gives the adjacency matrix as a matrix value") {
     std::unordered_map<std::string, Value> symbols;
     // Path 0 - 1 - 2
     CHECK(run_line("graph g 3", symbols).err.empty());
     CHECK(run_line("edge g 0 1", symbols).err.empty());
     CHECK(run_line("edge g 1 2", symbols).err.empty());
 
-    SUBCASE("the matrix works with matrix commands") {
-        CHECK(run_line("adj A g", symbols).err.empty());
+    SUBCASE("prints the matrix") {
+        auto result = run_line("adj g", symbols);
+        CHECK(result.err.empty());
+        CHECK(result.out == "[ [ 0, 1, 0 ]\n[ 1, 0, 1 ]\n[ 0, 1, 0 ] ]\n");
+    }
+
+    SUBCASE("the stored matrix works with matrix commands") {
+        CHECK(run_line("A = adj g", symbols).err.empty());
 
         // (A^2)_ij counts the walks of length 2 from i to j
         auto result = run_line("mul A A", symbols);
@@ -177,7 +183,7 @@ TEST_CASE("adj stores the adjacency matrix as a matrix value") {
     }
 
     SUBCASE("the matrix is a copy that later edges do not change") {
-        CHECK(run_line("adj A g", symbols).err.empty());
+        CHECK(run_line("A = adj g", symbols).err.empty());
         CHECK(run_line("edge g 0 2", symbols).err.empty());
 
         CHECK(run_line("print A", symbols).out ==
@@ -187,13 +193,20 @@ TEST_CASE("adj stores the adjacency matrix as a matrix value") {
     SUBCASE("rejects a name that is not a graph") {
         CHECK(run_line("mat M = [[0, 1], [1, 0]]", symbols).err.empty());
 
-        CHECK(contains(run_line("adj A M", symbols).err,
+        CHECK(contains(run_line("A = adj M", symbols).err,
                        "adj: M must be a graph"));
+        CHECK(symbols.count("A") == 0);
     }
 
     SUBCASE("rejects an unknown graph") {
-        CHECK(contains(run_line("adj A h", symbols).err,
+        CHECK(contains(run_line("A = adj h", symbols).err,
                        "unknown symbol: h"));
+    }
+
+    SUBCASE("the old target-first form points to assignment") {
+        CHECK(contains(run_line("adj A g", symbols).err,
+                       "to store it, use <name> = adj <graph>"));
+        CHECK(symbols.count("A") == 0);
     }
 }
 

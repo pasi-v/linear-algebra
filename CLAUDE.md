@@ -108,7 +108,8 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
 2. `evaluator.cpp` — dispatch on the first token (`vec`, `mat`, `dot`, `det`,
    `mul`, `rref`, `inv`, `in_span`, `lin_indep`, `solve`, `graph`/`digraph`,
    `edge`, `adj`, `print`, `help`, `quit`/`exit`), parse the rest with
-   `Parser`, call into `la::` / `graph::`, write to `out`/`err`.
+   `Parser`, call into `la::` / `graph::`, write to `out`/`err`. A first
+   token followed by `=` is an assignment instead (see below).
 3. `parser.cpp` — hand-written recursive-descent tokenizer for identifiers,
    numbers, non-negative integers (`parse_unsigned`, for counts and vertex
    indices), and vector / matrix literals. Literals take `(...)` or `[...]`
@@ -127,6 +128,19 @@ a value kind, add it to the variant and give it an `is_*` / `as_*` pair.
 
 Values are immutable once defined, except graphs: `edge` adds an edge to an
 existing graph in place.
+
+Commands are listed in two tables in `evaluator.cpp`, which are also the
+reserved names (a command name can't be a variable name):
+
+- `value_commands()` — `mul`, `rref`, `inv`, `adj`. Each is an
+  `eval_*(Parser&, const Symbols&)` returning a `Value` without side effects;
+  `mul A x` prints it, `b = mul A x` stores it. A new command whose result is
+  a vector, matrix or graph goes here, so it is assignable for free.
+- `other_commands()` — definitions, numbers (`dot`, `det`: there is no scalar
+  `Value` kind) and reports. `name = <one of these>` is an error.
+
+`name = other` copies a value. Assignment evaluates the right-hand side
+before storing, so a failure leaves the target untouched.
 
 REPL tests in `app/app_checks/` drive `execute_line` with streams and assert
 on captured `out`/`err`; mirror that style for new commands.

@@ -7,11 +7,15 @@
 #include "la/vector_algorithms.hpp"
 
 #include <cctype>
+#include <ostream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 namespace {
+using Symbols = std::unordered_map<std::string, Value>;
+
 la::Vector make_vector(const std::vector<double> &values) {
     la::Vector v(values.size());
     for (std::size_t i = 0; i < values.size(); ++i) {
@@ -63,23 +67,59 @@ void print_help(std::ostream &out) {
         << "  lin_indep <M1> <M2> ... <Mn>\n"
         << "  solve <A> <b>\n"
         << "  print <name>\n"
+        << "\nStoring results:\n"
+        << "  <name> = <command> ...   store the result of mul, rref, inv "
+           "or adj\n"
+        << "                           instead of printing it\n"
+        << "  <name> = <other>         copy a value\n"
+        << "  (command names cannot be used as names)\n"
         << "\nGraph commands:\n"
         << "  graph <name> <n>         undirected graph with n vertices\n"
         << "  digraph <name> <n>       directed graph with n vertices\n"
         << "  graph <name> = <M>       from adjacency matrix M\n"
         << "  digraph <name> = <M>     (M a ((...)) literal or a matrix)\n"
         << "  edge <graph> <u> <v>     add an edge (u to v if directed)\n"
-        << "  adj <name> <graph>       store adjacency matrix as <name>\n"
+        << "  adj <graph>              adjacency matrix of the graph\n"
         << "\nOther:\n"
         << "  help\n"
         << "  quit | exit\n";
 }
 
-void set_symbol(std::unordered_map<std::string, Value> &symbols,
-                std::string name,
-                Value value) {
+bool is_command_name(const std::string &name);
+
+// A command name cannot also be a variable name: `mul = mul A A` would
+// otherwise make `mul mul x` legal and unreadable.
+void check_name(const std::string &name) {
+    if (is_command_name(name)) {
+        throw std::runtime_error(name + " is a command and cannot be a name");
+    }
+}
+
+void set_symbol(Symbols &symbols, std::string name, Value value) {
     symbols.erase(name);
     symbols.emplace(std::move(name), std::move(value));
+}
+
+const Value &lookup(const Symbols &symbols, const std::string &name) {
+    auto it = symbols.find(name);
+    if (it == symbols.end()) {
+        throw std::runtime_error("unknown symbol: " + name);
+    }
+    return it->second;
+}
+
+void print_value(std::ostream &out, const Value &v) {
+    if (v.is_vector()) {
+        out << v.as_vector() << "\n";
+    } else if (v.is_matrix()) {
+        out << v.as_matrix() << "\n";
+    } else {
+        const graph::Graph &g = v.as_graph();
+        const std::size_t n = g.vertex_count();
+        out << (g.is_directed() ? "directed" : "undirected") << " graph, " << n
+            << (n == 1 ? " vertex" : " vertices") << "\n"
+            << g.adjacency() << "\n";
+    }
 }
 
 void handle_help(Parser &p, std::ostream &out) {
@@ -89,6 +129,7 @@ void handle_help(Parser &p, std::ostream &out) {
 
 void handle_vec(Parser &p, std::unordered_map<std::string, Value> &symbols) {
     std::string name = p.parse_identifier();
+    check_name(name);
     p.expect('=', "expected '=' after vector name");
     auto values = p.parse_vector_literal();
     p.expect_end();
@@ -98,6 +139,7 @@ void handle_vec(Parser &p, std::unordered_map<std::string, Value> &symbols) {
 
 void handle_mat(Parser &p, std::unordered_map<std::string, Value> &symbols) {
     std::string name = p.parse_identifier();
+    check_name(name);
     p.expect('=', "expected '=' after matrix name");
     auto rows = p.parse_matrix_literal();
     p.expect_end();
@@ -137,88 +179,77 @@ void handle_det(Parser &p,
     out << la::determinant(v.as_matrix()) << "\n";
 }
 
-void handle_mul(Parser &p,
-                std::unordered_map<std::string, Value> &symbols,
-                std::ostream &out) {
+// --- value commands ---------------------------------------------------------
+// Each computes a Value without printing or storing it. `mul A x` prints the
+// result and `b = mul A x` stores it; both go through the same eval_*.
+
+Value eval_mul(Parser &p, const Symbols &symbols) {
     std::string A = p.parse_identifier();
     std::string B = p.parse_identifier();
     p.expect_end();
-    if (!symbols.count(A) || !symbols.count(B)) {
-        throw std::runtime_error("unknown symbol");
-    }
-    const Value &vA = symbols.at(A);
+    const Value &vA = lookup(symbols, A);
+    const Value &vB = lookup(symbols, B);
     if (!vA.is_matrix()) {
         throw std::runtime_error("mul: " + A + " must be a matrix");
     }
     // A vector on the right is a column vector: A x, as in the textbooks.
     // The library owns that convention (Matrix * Vector -> Vector), so it
     // is dispatched to as-is rather than reshaped into an n x 1 matrix here.
-    const Value &vB = symbols.at(B);
     if (vB.is_matrix()) {
-        out << vA.as_matrix() * vB.as_matrix() << "\n";
-    } else if (vB.is_vector()) {
-        out << vA.as_matrix() * vB.as_vector() << "\n";
-    } else {
-        throw std::runtime_error("mul: " + B +
-                                 " must be a matrix or a vector");
+        return Value{vA.as_matrix() * vB.as_matrix()};
     }
+    if (vB.is_vector()) {
+        return Value{vA.as_matrix() * vB.as_vector()};
+    }
+    throw std::runtime_error("mul: " + B + " must be a matrix or a vector");
 }
 
-void handle_rref(Parser &p,
-                 std::unordered_map<std::string, Value> &symbols,
-                 std::ostream &out) {
+Value eval_rref(Parser &p, const Symbols &symbols) {
     std::string name = p.parse_identifier();
     p.expect_end();
-    if (!symbols.count(name)) {
-        throw std::runtime_error("unknown symbol");
-    }
-    const Value &v = symbols.at(name);
+    const Value &v = lookup(symbols, name);
     if (!v.is_matrix()) {
         throw std::runtime_error("rref expects a matrix");
     }
-    out << la::rref(v.as_matrix()).R << "\n";
+    return Value{la::rref(v.as_matrix()).R};
 }
 
-void handle_inv(Parser &p,
-                std::unordered_map<std::string, Value> &symbols,
-                std::ostream &out) {
+// A singular matrix is an error, not a printed answer: `B = inv S` must fail
+// without storing anything, and `inv S` reports it the same way.
+Value eval_inv(Parser &p, const Symbols &symbols) {
     std::string name = p.parse_identifier();
     p.expect_end();
-    if (!symbols.count(name)) {
-        throw std::runtime_error("unknown symbol");
-    }
-    const Value &v = symbols.at(name);
+    const Value &v = lookup(symbols, name);
     if (!v.is_matrix()) {
         throw std::runtime_error("inv expects a matrix");
     }
     la::Matrix result;
-    if (la::inverse(v.as_matrix(), result)) {
-        out << result << "\n";
-    } else {
-        out << "matrix is not invertible\n";
+    if (!la::inverse(v.as_matrix(), result)) {
+        throw std::runtime_error("inv: " + name + " is not invertible");
     }
+    return Value{result};
 }
 
-void handle_print(Parser &p,
-                  std::unordered_map<std::string, Value> &symbols,
-                  std::ostream &out) {
+// adj <graph>: a copy of the graph's adjacency matrix; later edges to the
+// graph do not change it.
+Value eval_adj(Parser &p, const Symbols &symbols) {
+    std::string source = p.parse_identifier();
+    if (!p.empty()) {
+        // The pre-assignment syntax was `adj <name> <graph>`.
+        throw std::runtime_error("adj: expected one graph; to store it, use "
+                                 "<name> = adj <graph>");
+    }
+    const Value &v = lookup(symbols, source);
+    if (!v.is_graph()) {
+        throw std::runtime_error("adj: " + source + " must be a graph");
+    }
+    return Value{v.as_graph().adjacency()};
+}
+
+void handle_print(Parser &p, Symbols &symbols, std::ostream &out) {
     std::string name = p.parse_identifier();
     p.expect_end();
-    if (!symbols.count(name)) {
-        throw std::runtime_error("unknown symbol");
-    }
-    const Value &v = symbols.at(name);
-    if (v.is_vector()) {
-        out << v.as_vector() << "\n";
-    } else if (v.is_matrix()) {
-        out << v.as_matrix() << "\n";
-    } else {
-        const graph::Graph &g = v.as_graph();
-        const std::size_t n = g.vertex_count();
-        out << (g.is_directed() ? "directed" : "undirected") << " graph, " << n
-            << (n == 1 ? " vertex" : " vertices") << "\n"
-            << g.adjacency() << "\n";
-    }
+    print_value(out, lookup(symbols, name));
 }
 
 void handle_in_span(Parser &p,
@@ -398,6 +429,7 @@ void handle_graph(Parser &p,
                   bool directed) {
     const std::string cmd = directed ? "digraph" : "graph";
     std::string name = p.parse_identifier();
+    check_name(name);
 
     if (p.consume('=')) {
         la::Matrix adjacency;
@@ -456,19 +488,103 @@ void handle_edge(Parser &p, std::unordered_map<std::string, Value> &symbols) {
     g.add_edge(u, v);
 }
 
-// adj <matrix> <graph>: stores a copy of the graph's adjacency matrix.
-void handle_adj(Parser &p, std::unordered_map<std::string, Value> &symbols) {
-    std::string target = p.parse_identifier();
-    std::string source = p.parse_identifier();
-    p.expect_end();
-    if (!symbols.count(source)) {
-        throw std::runtime_error("unknown symbol: " + source);
+// --- dispatch ----------------------------------------------------------------
+// These tables are the single list of command names: dispatch, assignment and
+// the reserved-name check (is_command_name) all read them.
+
+using ValueCommand = Value (*)(Parser &, const Symbols &);
+using Command = void (*)(Parser &, Symbols &, std::ostream &);
+
+// Commands whose result is a Value: printed by `cmd ...`, stored by
+// `name = cmd ...`.
+const std::unordered_map<std::string, ValueCommand> &value_commands() {
+    static const std::unordered_map<std::string, ValueCommand> table = {
+        {"mul", eval_mul},
+        {"rref", eval_rref},
+        {"inv", eval_inv},
+        {"adj", eval_adj},
+    };
+    return table;
+}
+
+// Commands with no storable result: definitions, numbers and reports.
+const std::unordered_map<std::string, Command> &other_commands() {
+    static const std::unordered_map<std::string, Command> table = {
+        {"help", [](Parser &p, Symbols &, std::ostream &out) {
+             handle_help(p, out);
+         }},
+        {"vec", [](Parser &p, Symbols &s, std::ostream &) {
+             handle_vec(p, s);
+         }},
+        {"mat", [](Parser &p, Symbols &s, std::ostream &) {
+             handle_mat(p, s);
+         }},
+        {"graph", [](Parser &p, Symbols &s, std::ostream &) {
+             handle_graph(p, s, false);
+         }},
+        {"digraph", [](Parser &p, Symbols &s, std::ostream &) {
+             handle_graph(p, s, true);
+         }},
+        {"edge", [](Parser &p, Symbols &s, std::ostream &) {
+             handle_edge(p, s);
+         }},
+        {"dot", handle_dot},
+        {"det", handle_det},
+        {"print", handle_print},
+        {"in_span", handle_in_span},
+        {"lin_indep", handle_lin_indep},
+        {"solve", handle_solve},
+    };
+    return table;
+}
+
+bool is_quit(const std::string &name) {
+    return name == "quit" || name == "exit";
+}
+
+bool is_command_name(const std::string &name) {
+    return value_commands().count(name) != 0 ||
+           other_commands().count(name) != 0 || is_quit(name);
+}
+
+// Why `name = cmd ...` is refused for a command that is not a value command.
+std::string not_storable(const std::string &cmd) {
+    if (cmd == "dot" || cmd == "det") {
+        return cmd + " produces a number, which cannot be stored";
     }
-    const Value &v = symbols.at(source);
-    if (!v.is_graph()) {
-        throw std::runtime_error("adj: " + source + " must be a graph");
+    if (cmd == "solve") {
+        return cmd + " produces a solution set, which cannot be stored";
     }
-    set_symbol(symbols, std::move(target), Value{v.as_graph().adjacency()});
+    return cmd + " produces no value to store";
+}
+
+// <target> = <command> <args...>  |  <target> = <name>
+// The right-hand side is evaluated in full before anything is stored, so a
+// failure leaves the target untouched and `A = mul A A` reads the old A.
+void handle_assignment(const std::string &target,
+                       Parser &p,
+                       Symbols &symbols) {
+    check_name(target);
+    if (p.at_literal()) {
+        throw std::runtime_error("use vec or mat to define a literal: "
+                                 "vec <name> = (...), mat <name> = ((...))");
+    }
+    std::string rhs = p.parse_identifier();
+
+    auto it = value_commands().find(rhs);
+    if (it != value_commands().end()) {
+        Value result = it->second(p, symbols);
+        set_symbol(symbols, target, std::move(result));
+        return;
+    }
+    if (is_command_name(rhs)) {
+        throw std::runtime_error(not_storable(rhs));
+    }
+    if (!p.empty()) {
+        throw std::runtime_error("unknown command: " + rhs);
+    }
+    Value copy = lookup(symbols, rhs);
+    set_symbol(symbols, target, std::move(copy));
 }
 } // namespace
 
@@ -486,70 +602,26 @@ bool execute_line(const std::string &line,
 
     try {
         Parser p(trimmed);
-        std::string cmd = p.parse_identifier();
+        std::string first = p.parse_identifier();
 
-        if (cmd == "exit" || cmd == "quit") {
+        if (p.consume('=')) {
+            handle_assignment(first, p, symbols);
+            return true;
+        }
+
+        const std::string &cmd = first;
+        if (is_quit(cmd)) {
             p.expect_end();
             return false;
         }
-        if (cmd == "help") {
-            handle_help(p, out);
+        auto value_cmd = value_commands().find(cmd);
+        if (value_cmd != value_commands().end()) {
+            print_value(out, value_cmd->second(p, symbols));
             return true;
         }
-        if (cmd == "vec") {
-            handle_vec(p, symbols);
-            return true;
-        }
-        if (cmd == "mat") {
-            handle_mat(p, symbols);
-            return true;
-        }
-        if (cmd == "dot") {
-            handle_dot(p, symbols, out);
-            return true;
-        }
-        if (cmd == "det") {
-            handle_det(p, symbols, out);
-            return true;
-        }
-        if (cmd == "mul") {
-            handle_mul(p, symbols, out);
-            return true;
-        }
-        if (cmd == "rref") {
-            handle_rref(p, symbols, out);
-            return true;
-        }
-        if (cmd == "inv") {
-            handle_inv(p, symbols, out);
-            return true;
-        }
-        if (cmd == "print") {
-            handle_print(p, symbols, out);
-            return true;
-        }
-        if (cmd == "in_span") {
-            handle_in_span(p, symbols, out);
-            return true;
-        }
-        if (cmd == "lin_indep") {
-            handle_lin_indep(p, symbols, out);
-            return true;
-        }
-        if (cmd == "solve") {
-            handle_solve(p, symbols, out);
-            return true;
-        }
-        if (cmd == "graph" || cmd == "digraph") {
-            handle_graph(p, symbols, cmd == "digraph");
-            return true;
-        }
-        if (cmd == "edge") {
-            handle_edge(p, symbols);
-            return true;
-        }
-        if (cmd == "adj") {
-            handle_adj(p, symbols);
+        auto other_cmd = other_commands().find(cmd);
+        if (other_cmd != other_commands().end()) {
+            other_cmd->second(p, symbols, out);
             return true;
         }
 
