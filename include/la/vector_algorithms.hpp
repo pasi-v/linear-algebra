@@ -19,6 +19,20 @@ double dot(const Vector &, const Vector &);
 double norm(const Vector &);
 
 /**
+ * @brief infinity-norm normalize the vector by dividing its components
+ * by the largest absolute value; [-4, 2] becomes [-1, 0.5]
+ * @return infinity-norm normalized version of the vector
+ * @throws std::domain_error for zero vector
+ */
+Vector normalize_inf(const Vector &);
+
+/**
+ * @return the component with the largest absolute value
+ * @throws std::invalid_argument for a zero size vector
+ */
+double max_abs_component(const Vector &);
+
+/**
  * @return the angle between the vectors in radians
  * @throws std::invalid_argument if the vector sizes don't match
  * @throws std::domain_error if either vector is zero length within eps
@@ -37,7 +51,8 @@ Vector proj_onto(const Vector &onto, const Vector &v);
  */
 double distance(const Vector &u, const Vector &v);
 
-/** @return true if all elements are zero, false otherwise */
+/** @return true if all elements are zero (within pivot tolerance), false
+ * otherwise */
 template <typename Range> bool is_zero(const Range &r) {
     for (double x : r)
         if (!is_zero_pivot(x))

@@ -24,6 +24,58 @@ TEST_CASE("Vector length") {
     CHECK(norm(u) == doctest::Approx(std::sqrt(13.0)));
 }
 
+TEST_CASE("max_abs_component") {
+    using la::max_abs_component;
+    using la::Vector;
+
+    SUBCASE("Largest positive") {
+        Vector v{21, -10, 3};
+        CHECK_EQ(doctest::Approx(21.0), max_abs_component(v));
+    }
+
+    SUBCASE("Largest negative counts as max") {
+        Vector v{21, -10, -30};
+        CHECK_EQ(doctest::Approx(-30.0), max_abs_component(v));
+    }
+
+    SUBCASE("Vector of size 0 throws") {
+        Vector z;
+        CHECK_THROWS_AS(max_abs_component(z), std::invalid_argument);
+    }
+
+    SUBCASE("Tie of negative and positive returns the earlier component") {
+        Vector v{-3, 3};
+        CHECK_EQ(doctest::Approx(-3), max_abs_component(v));
+    }
+}
+
+TEST_CASE("Normalizing in the infinity norm") {
+    using la::normalize_inf;
+    using la::Vector;
+
+    SUBCASE("Happy path") {
+        Vector v{-2, 4};
+        Vector expected{-0.5, 1};
+        CHECK_NEAR(normalize_inf(v), expected);
+    }
+
+    SUBCASE("Largest absolute value is negative and stays negative") {
+        Vector v{2, -4};
+        Vector expected{0.5, -1};
+        CHECK_NEAR(normalize_inf(v), expected);
+    }
+
+    SUBCASE("Zero size vector throws invalid_argument") {
+        Vector z;
+        CHECK_THROWS_AS(normalize_inf(z), std::invalid_argument);
+    }
+
+    SUBCASE("Zero vector throws domain_error") {
+        Vector z{0.0, 0.0, 0.0};
+        CHECK_THROWS_AS(normalize_inf(z), std::domain_error);
+    }
+}
+
 TEST_CASE("Vector difference happy path") {
     using la::Vector;
     Vector u{std::sqrt(2), 1, -1};

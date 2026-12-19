@@ -21,6 +21,34 @@ double dot(const Vector &u, const Vector &v) {
 
 double norm(const Vector &v) { return std::sqrt(dot(v, v)); }
 
+double max_abs_component(const Vector &v) {
+    if (v.size() == 0) {
+        throw std::invalid_argument("v must have at least one component");
+    }
+
+    double maximum = 0.0;
+    for (std::size_t i = 0; i < v.size(); i++) {
+        if (std::abs(maximum) < std::abs(v[i])) {
+            maximum = v[i];
+        }
+    }
+    return maximum;
+}
+
+Vector normalize_inf(const Vector &v) {
+    // is_zero returns true for a zero-size vector, so this check should
+    // be present even when max_abs_component tests it too.
+    if (v.size() == 0) {
+        throw std::invalid_argument("v must have at least one component");
+    }
+
+    if (is_zero(v)) {
+        throw std::domain_error("normalize_inf not defined for zero vector");
+    }
+
+    return v * (1.0 / std::abs(max_abs_component(v)));
+}
+
 double angle(const Vector &u, const Vector &v, double eps) {
     // Simple implementation is:
     // return acos(dot_product(v) / (length() * v.length()));
