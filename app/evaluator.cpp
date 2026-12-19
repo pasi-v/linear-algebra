@@ -54,6 +54,7 @@ void print_help(std::ostream &out) {
         << "  dot <vecA> <vecB>\n"
         << "  det <mat>\n"
         << "  mul <M1> <M2>\n"
+        << "  mul <M> <x>              matrix times column vector\n"
         << "  rref <mat>\n"
         << "  inv <mat>\n"
         << "  in_span <b> <x1> <x2> ... <xn>\n"
@@ -149,11 +150,18 @@ void handle_mul(Parser &p,
     if (!vA.is_matrix()) {
         throw std::runtime_error("mul: " + A + " must be a matrix");
     }
+    // A vector on the right is a column vector: A x, as in the textbooks.
+    // The library owns that convention (Matrix * Vector -> Vector), so it
+    // is dispatched to as-is rather than reshaped into an n x 1 matrix here.
     const Value &vB = symbols.at(B);
-    if (!vB.is_matrix()) {
-        throw std::runtime_error("mul: " + B + " must be a matrix");
+    if (vB.is_matrix()) {
+        out << vA.as_matrix() * vB.as_matrix() << "\n";
+    } else if (vB.is_vector()) {
+        out << vA.as_matrix() * vB.as_vector() << "\n";
+    } else {
+        throw std::runtime_error("mul: " + B +
+                                 " must be a matrix or a vector");
     }
-    out << vA.as_matrix() * vB.as_matrix() << "\n";
 }
 
 void handle_rref(Parser &p,

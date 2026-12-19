@@ -203,6 +203,10 @@ TEST_CASE("matrix commands reject a graph") {
 
     CHECK(contains(run_line("det g", symbols).err, "det expects a matrix"));
     CHECK(contains(run_line("mul g g", symbols).err, "must be a matrix"));
+
+    CHECK(run_line("mat A = [[1, 2], [3, 4]]", symbols).err.empty());
+    CHECK(contains(run_line("mul A g", symbols).err,
+                   "mul: g must be a matrix or a vector"));
 }
 
 TEST_CASE("print ends matrix output with a newline") {

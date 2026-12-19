@@ -308,10 +308,47 @@ TEST_CASE("evaluator matrix multiplication") {
         CHECK(run_line("mat B = [[-4, 0, 3, -1], [5, -2, -1, 1], [-1, 2, 0, 6]]", symbols).err.empty());
 
         auto result = run_line("mul a B", symbols);
-        CHECK(contains(result.err, "must be a matrix"));
+        CHECK(contains(result.err, "mul: a must be a matrix"));
+    }
+}
 
-        result = run_line("mul B a", symbols);
-        CHECK(contains(result.err, "must be a matrix"));
+TEST_CASE("evaluator matrix-vector multiplication") {
+    std::unordered_map<std::string, Value> symbols;
+    CHECK(run_line("mat A = ((0, 1, 1, 1), (1, 0, 1, 1), (1, 1, 0, 1), "
+                   "(1, 1, 1, 0))",
+                   symbols)
+              .err.empty());
+
+    SUBCASE("multiplies a matrix by a column vector") {
+        CHECK(run_line("vec x = [4, 2, 1, 1]", symbols).err.empty());
+
+        auto result = run_line("mul A x", symbols);
+        CHECK(result.err.empty());
+        CHECK(result.out == "[ 4, 6, 7, 7 ]\n");
+    }
+
+    SUBCASE("non-square matrix maps R^n to R^m") {
+        CHECK(run_line("mat B = [[1, 2, 3], [4, 5, 6]]", symbols).err.empty());
+        CHECK(run_line("vec y = [1, 0, -1]", symbols).err.empty());
+
+        auto result = run_line("mul B y", symbols);
+        CHECK(result.err.empty());
+        CHECK(result.out == "[ -2, -2 ]\n");
+    }
+
+    SUBCASE("rejects vector length not matching matrix columns") {
+        CHECK(run_line("vec z = [1, 2, 3]", symbols).err.empty());
+
+        auto result = run_line("mul A z", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "must match"));
+    }
+
+    SUBCASE("rejects vector times matrix") {
+        CHECK(run_line("vec x = [4, 2, 1, 1]", symbols).err.empty());
+
+        auto result = run_line("mul x A", symbols);
+        CHECK(contains(result.err, "mul: x must be a matrix"));
     }
 }
 
