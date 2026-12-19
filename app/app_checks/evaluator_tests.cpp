@@ -371,3 +371,64 @@ TEST_CASE("evaluator accepts parentheses in literals") {
         CHECK(symbols.count("v") == 0);
     }
 }
+
+TEST_CASE("evaluator normalize_inf") {
+    std::unordered_map<std::string, Value> symbols;
+
+    SUBCASE("divides by the largest absolute value") {
+        CHECK(run_line("vec v = [-2, 4, 1]", symbols).err.empty());
+
+        auto result = run_line("normalize_inf v", symbols);
+        CHECK(result.err.empty());
+        CHECK(result.out == "[ -0.5, 1, 0.25 ]\n");
+    }
+
+    SUBCASE("a negative largest component stays negative") {
+        CHECK(run_line("vec v = [2, -4]", symbols).err.empty());
+
+        CHECK(run_line("normalize_inf v", symbols).out == "[ 0.5, -1 ]\n");
+    }
+
+    SUBCASE("stores its result and can overwrite its operand") {
+        CHECK(run_line("vec v = [3, 6, 0]", symbols).err.empty());
+
+        auto result = run_line("v = normalize_inf v", symbols);
+        CHECK(result.err.empty());
+        CHECK(result.out.empty());
+        REQUIRE(symbols.at("v").is_vector());
+        CHECK(run_line("print v", symbols).out == "[ 0.5, 1, 0 ]\n");
+    }
+
+    SUBCASE("rejects the zero vector") {
+        CHECK(run_line("vec z = [0, 0, 0]", symbols).err.empty());
+
+        auto result = run_line("normalize_inf z", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "zero vector"));
+    }
+
+    SUBCASE("a failed assignment leaves the target untouched") {
+        CHECK(run_line("vec z = [0, 0]", symbols).err.empty());
+
+        CHECK_FALSE(run_line("z = normalize_inf z", symbols).err.empty());
+        CHECK(run_line("print z", symbols).out == "[ 0, 0 ]\n");
+    }
+
+    SUBCASE("rejects a matrix") {
+        CHECK(run_line("mat M = [[1, 2], [3, 4]]", symbols).err.empty());
+
+        auto result = run_line("normalize_inf M", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "normalize_inf: M must be a vector"));
+    }
+
+    SUBCASE("rejects unknown symbol") {
+        auto result = run_line("normalize_inf nope", symbols);
+        CHECK(contains(result.err, "unknown symbol: nope"));
+    }
+
+    SUBCASE("is a reserved name") {
+        auto result = run_line("vec normalize_inf = [1, 2]", symbols);
+        CHECK(contains(result.err, "is a command and cannot be a name"));
+    }
+}

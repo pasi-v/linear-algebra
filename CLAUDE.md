@@ -106,8 +106,9 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
 
 1. `la_calc.cpp` — read a line, dispatch to `execute_line`.
 2. `evaluator.cpp` — dispatch on the first token (`vec`, `mat`, `dot`, `det`,
-   `mul`, `rref`, `inv`, `in_span`, `lin_indep`, `solve`, `graph`/`digraph`,
-   `edge`, `adj`, `print`, `help`, `quit`/`exit`), parse the rest with
+   `mul`, `rref`, `inv`, `normalize_inf`, `in_span`, `lin_indep`, `solve`,
+   `graph`/`digraph`, `edge`, `adj`, `print`, `help`, `quit`/`exit`), parse
+   the rest with
    `Parser`, call into `la::` / `graph::`, write to `out`/`err`. A first
    token followed by `=` is an assignment instead (see below).
 3. `parser.cpp` — hand-written recursive-descent tokenizer for identifiers,
@@ -132,8 +133,8 @@ existing graph in place.
 Commands are listed in two tables in `evaluator.cpp`, which are also the
 reserved names (a command name can't be a variable name):
 
-- `value_commands()` — `mul`, `rref`, `inv`, `adj`. Each is an
-  `eval_*(Parser&, const Symbols&)` returning a `Value` without side effects;
+- `value_commands()` — `mul`, `rref`, `inv`, `normalize_inf`, `adj`. Each is
+  an `eval_*(Parser&, const Symbols&)` returning a `Value` without side effects;
   `mul A x` prints it, `b = mul A x` stores it. A new command whose result is
   a vector, matrix or graph goes here, so it is assignable for free.
 - `other_commands()` — definitions, numbers (`dot`, `det`: there is no scalar

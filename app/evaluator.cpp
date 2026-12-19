@@ -61,6 +61,7 @@ void print_help(std::ostream &out) {
         << "  mul <M> <x>              matrix times column vector\n"
         << "  rref <mat>\n"
         << "  inv <mat>\n"
+        << "  normalize_inf <vec>      divide by the largest |component|\n"
         << "  in_span <b> <x1> <x2> ... <xn>\n"
         << "  in_span <b> <A>\n"
         << "  lin_indep <v1> <v2> ... <vn>\n"
@@ -68,8 +69,9 @@ void print_help(std::ostream &out) {
         << "  solve <A> <b>\n"
         << "  print <name>\n"
         << "\nStoring results:\n"
-        << "  <name> = <command> ...   store the result of mul, rref, inv "
-           "or adj\n"
+        << "  <name> = <command> ...   store the result of mul, rref, inv, "
+           "normalize_inf\n"
+        << "                           or adj\n"
         << "                           instead of printing it\n"
         << "  <name> = <other>         copy a value\n"
         << "  (command names cannot be used as names)\n"
@@ -228,6 +230,19 @@ Value eval_inv(Parser &p, const Symbols &symbols) {
         throw std::runtime_error("inv: " + name + " is not invertible");
     }
     return Value{result};
+}
+
+// normalize_inf <vec>: the vector divided by its largest absolute component.
+// The zero vector is the library's domain_error, reported like any other.
+Value eval_normalize_inf(Parser &p, const Symbols &symbols) {
+    std::string name = p.parse_identifier();
+    p.expect_end();
+    const Value &v = lookup(symbols, name);
+    if (!v.is_vector()) {
+        throw std::runtime_error("normalize_inf: " + name +
+                                 " must be a vector");
+    }
+    return Value{la::normalize_inf(v.as_vector())};
 }
 
 // adj <graph>: a copy of the graph's adjacency matrix; later edges to the
@@ -502,6 +517,7 @@ const std::unordered_map<std::string, ValueCommand> &value_commands() {
         {"mul", eval_mul},
         {"rref", eval_rref},
         {"inv", eval_inv},
+        {"normalize_inf", eval_normalize_inf},
         {"adj", eval_adj},
     };
     return table;
