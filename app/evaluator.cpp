@@ -68,6 +68,7 @@ void print_help(std::ostream &out) {
         << "  lin_indep <M1> <M2> ... <Mn>\n"
         << "  solve <A> <b>\n"
         << "  print <name>\n"
+        << "  <name>                   same as print <name>\n"
         << "\nStoring results:\n"
         << "  <name> = <command> ...   store the result of mul, rref, inv, "
            "normalize_inf\n"
@@ -108,6 +109,16 @@ const Value &lookup(const Symbols &symbols, const std::string &name) {
         throw std::runtime_error("unknown symbol: " + name);
     }
     return it->second;
+}
+
+const char *kind_name(const Value &v) {
+    if (v.is_vector()) {
+        return "vector";
+    }
+    if (v.is_matrix()) {
+        return "matrix";
+    }
+    return "graph";
 }
 
 void print_value(std::ostream &out, const Value &v) {
@@ -510,6 +521,10 @@ void handle_edge(Parser &p, std::unordered_map<std::string, Value> &symbols) {
 using ValueCommand = Value (*)(Parser &, const Symbols &);
 using Command = void (*)(Parser &, Symbols &, std::ostream &);
 
+// Every name in these tables is taken from the user's namespace, and a new
+// one breaks `vec <name> = ...` and bare `<name>` for anyone who used it as
+// a variable. Keep the set small and stable.
+
 // Commands whose result is a Value: printed by `cmd ...`, stored by
 // `name = cmd ...`.
 const std::unordered_map<std::string, ValueCommand> &value_commands() {
@@ -574,7 +589,29 @@ std::string not_storable(const std::string &cmd) {
     return cmd + " produces no value to store";
 }
 
-// <target> = <command> <args...>  |  <target> = <name>
+// value_expr ::= <value command> <args...>  |  <name>
+// `first` is the expression's already-parsed leading word. This is what
+// `<target> = ...` stores and what a line on its own prints, so `mul A x`
+// and bare `x` print exactly what `b = mul A x` and `b = x` would store.
+// Non-value commands are the caller's business: it must handle them first.
+Value eval_value(const std::string &first, Parser &p, const Symbols &symbols) {
+    auto cmd = value_commands().find(first);
+    if (cmd != value_commands().end()) {
+        return cmd->second(p, symbols);
+    }
+    auto it = symbols.find(first);
+    if (it == symbols.end()) {
+        // `rrref` alone is as likely a mistyped command as a missing name.
+        throw std::runtime_error("unknown command or name: " + first);
+    }
+    if (!p.empty()) {
+        throw std::runtime_error(first + " is a " + kind_name(it->second) +
+                                 ", not a command");
+    }
+    return it->second;
+}
+
+// <target> = <value_expr>
 // The right-hand side is evaluated in full before anything is stored, so a
 // failure leaves the target untouched and `A = mul A A` reads the old A.
 void handle_assignment(const std::string &target,
@@ -586,21 +623,11 @@ void handle_assignment(const std::string &target,
                                  "vec <name> = (...), mat <name> = ((...))");
     }
     std::string rhs = p.parse_identifier();
-
-    auto it = value_commands().find(rhs);
-    if (it != value_commands().end()) {
-        Value result = it->second(p, symbols);
-        set_symbol(symbols, target, std::move(result));
-        return;
-    }
-    if (is_command_name(rhs)) {
+    if (is_command_name(rhs) && value_commands().count(rhs) == 0) {
         throw std::runtime_error(not_storable(rhs));
     }
-    if (!p.empty()) {
-        throw std::runtime_error("unknown command: " + rhs);
-    }
-    Value copy = lookup(symbols, rhs);
-    set_symbol(symbols, target, std::move(copy));
+    Value result = eval_value(rhs, p, symbols);
+    set_symbol(symbols, target, std::move(result));
 }
 } // namespace
 
@@ -630,18 +657,13 @@ bool execute_line(const std::string &line,
             p.expect_end();
             return false;
         }
-        auto value_cmd = value_commands().find(cmd);
-        if (value_cmd != value_commands().end()) {
-            print_value(out, value_cmd->second(p, symbols));
-            return true;
-        }
         auto other_cmd = other_commands().find(cmd);
         if (other_cmd != other_commands().end()) {
             other_cmd->second(p, symbols, out);
             return true;
         }
-
-        throw std::runtime_error("unknown command: " + cmd);
+        print_value(out, eval_value(cmd, p, symbols));
+        return true;
     } catch (const std::exception &e) {
         err << "error: " << e.what() << "\n";
         return true;

@@ -140,8 +140,16 @@ reserved names (a command name can't be a variable name):
 - `other_commands()` — definitions, numbers (`dot`, `det`: there is no scalar
   `Value` kind) and reports. `name = <one of these>` is an error.
 
-`name = other` copies a value. Assignment evaluates the right-hand side
-before storing, so a failure leaves the target untouched.
+`name = other` copies a value, and a line that is just `name` prints it
+(like `print name`). Both go through `eval_value`, the one evaluator for
+"value commands or a bare name", so whatever `b = <rhs>` would store,
+`<rhs>` alone prints. An unknown leading word is reported as
+`unknown command or name`; a known name followed by more input as
+`<name> is a <kind>, not a command`. Because every command name is taken
+from the user's namespace, keep the set small and stable.
+
+Assignment evaluates the right-hand side before storing, so a failure leaves
+the target untouched.
 
 REPL tests in `app/app_checks/` drive `execute_line` with streams and assert
 on captured `out`/`err`; mirror that style for new commands.

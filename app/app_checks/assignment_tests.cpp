@@ -128,7 +128,8 @@ TEST_CASE("assigning a name copies its value") {
     }
 
     SUBCASE("rejects an unknown name") {
-        CHECK(contains(run_line("y = q", symbols).err, "unknown symbol: q"));
+        CHECK(contains(run_line("y = q", symbols).err,
+                       "unknown command or name: q"));
         CHECK(symbols.count("y") == 0);
     }
 }
@@ -179,7 +180,7 @@ TEST_CASE("assignment rejects malformed right-hand sides") {
 
     SUBCASE("an unknown command") {
         CHECK(contains(run_line("b = foo A A", symbols).err,
-                       "unknown command: foo"));
+                       "unknown command or name: foo"));
     }
 
     SUBCASE("nothing after '='") {
@@ -208,4 +209,14 @@ TEST_CASE("command names cannot be variable names") {
     for (const char *name : {"mul", "vec", "det", "inv", "edge", "adj"}) {
         CHECK(symbols.count(name) == 0);
     }
+}
+
+TEST_CASE("assignment copies only a bare name") {
+    std::unordered_map<std::string, Value> symbols;
+    CHECK(run_line("mat A = [[1, 0], [0, 1]]", symbols).err.empty());
+    CHECK(run_line("vec x = [1, 2]", symbols).err.empty());
+
+    auto result = run_line("b = A x", symbols);
+    CHECK(contains(result.err, "A is a matrix, not a command"));
+    CHECK(symbols.count("b") == 0);
 }

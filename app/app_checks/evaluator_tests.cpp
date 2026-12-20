@@ -432,3 +432,53 @@ TEST_CASE("evaluator normalize_inf") {
         CHECK(contains(result.err, "is a command and cannot be a name"));
     }
 }
+
+TEST_CASE("a bare name prints its value") {
+    std::unordered_map<std::string, Value> symbols;
+    CHECK(run_line("vec x = [1, 2, 3]", symbols).err.empty());
+    CHECK(run_line("mat A = [[1, 2], [3, 4]]", symbols).err.empty());
+    CHECK(run_line("graph g 2", symbols).err.empty());
+
+    SUBCASE("vectors, matrices and graphs print like print <name>") {
+        for (const char *name : {"x", "A", "g"}) {
+            CAPTURE(name);
+            auto bare = run_line(name, symbols);
+            auto printed = run_line(std::string("print ") + name, symbols);
+            CHECK(bare.err.empty());
+            CHECK(bare.out == printed.out);
+        }
+        CHECK(run_line("x", symbols).out == "[ 1, 2, 3 ]\n");
+    }
+
+    SUBCASE("surrounding whitespace is ignored") {
+        CHECK(run_line("   x  ", symbols).out == "[ 1, 2, 3 ]\n");
+    }
+
+    SUBCASE("an unknown name could be a mistyped command") {
+        auto result = run_line("rrref", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "unknown command or name: rrref"));
+    }
+
+    SUBCASE("an unknown first word with arguments") {
+        auto result = run_line("rrref A", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "unknown command or name: rrref"));
+    }
+
+    SUBCASE("a name followed by more input is not a command") {
+        auto result = run_line("A x", symbols);
+        CHECK(result.out.empty());
+        CHECK(contains(result.err, "A is a matrix, not a command"));
+
+        CHECK(contains(run_line("x A", symbols).err,
+                       "x is a vector, not a command"));
+        CHECK(contains(run_line("g 1", symbols).err,
+                       "g is a graph, not a command"));
+    }
+
+    SUBCASE("commands without arguments are still commands") {
+        CHECK(run_line("help", symbols).err.empty());
+        CHECK_FALSE(run_line("quit", symbols).keep_running);
+    }
+}
