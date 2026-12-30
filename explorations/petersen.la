@@ -34,57 +34,14 @@ A
 # start from a single vertex
 vec x = (1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
-# steps 1 to 5
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x
-
-# steps 6 to 10
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x
-
-# steps 11 to 15
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x
-
-# steps 16 to 20
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x = mul A x
-x = normalize_inf x
-x
+# 20 steps, printing x after every fifth
+repeat 4
+    repeat 5
+        x = mul A x
+        x = normalize_inf x
+    end
+    x
+end
 
 # each component of A x estimates the dominant eigenvalue, 3
 mul A x

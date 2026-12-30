@@ -83,6 +83,11 @@ void print_help(std::ostream &out) {
         << "  digraph <name> = <M>     (M a ((...)) literal or a matrix)\n"
         << "  edge <graph> <u> <v>     add an edge (u to v if directed)\n"
         << "  adj <graph>              adjacency matrix of the graph\n"
+        << "\nRepeating lines:\n"
+        << "  repeat <n>               run the lines up to the matching end "
+           "n times\n"
+        << "    ...                    (blocks can be nested)\n"
+        << "  end\n"
         << "\nOther:\n"
         << "  help\n"
         << "  quit | exit\n";
@@ -565,6 +570,14 @@ const std::unordered_map<std::string, Command> &other_commands() {
         {"in_span", handle_in_span},
         {"lin_indep", handle_lin_indep},
         {"solve", handle_solve},
+        // Blocks are assembled in script.cpp, so these are reached only when
+        // misplaced. Listing them here also reserves the names.
+        {"repeat", [](Parser &, Symbols &, std::ostream &) {
+             throw std::runtime_error("repeat must start a block");
+         }},
+        {"end", [](Parser &, Symbols &, std::ostream &) {
+             throw std::runtime_error("end without a matching repeat");
+         }},
     };
     return table;
 }
@@ -659,16 +672,4 @@ bool evaluate_line(const std::string &line,
     }
     print_value(out, eval_value(cmd, p, symbols));
     return true;
-}
-
-bool execute_line(const std::string &line,
-                  std::unordered_map<std::string, Value> &symbols,
-                  std::ostream &out,
-                  std::ostream &err) {
-    try {
-        return evaluate_line(line, symbols, out);
-    } catch (const std::exception &e) {
-        err << "error: " << e.what() << "\n";
-        return true;
-    }
 }

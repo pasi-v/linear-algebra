@@ -104,10 +104,11 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
 
 `la_calc` is a line-oriented REPL. The pipeline per line is:
 
-1. `la_calc.cpp` — at a terminal, read a line and dispatch to `execute_line`,
-   which reports an error and continues. `la_calc <file>` and piped stdin go
-   through `script.cpp` instead: `run_script` calls the throwing
-   `evaluate_line`, stops at the first error, reports it as
+1. `la_calc.cpp` — pick the mode: `run_prompt` at a terminal, `run_script`
+   for `la_calc <file>` and piped stdin. Both are in `script.cpp`, which reads
+   lines, assembles `repeat <n> ... end` blocks (nestable), and passes single
+   lines to `evaluate_line`, which throws on error. The prompt reports an
+   error and continues; a script stops at the first one, reports it as
    `<file>:<line>: error: ...`, and the process exits with status 1.
 2. `evaluator.cpp` — dispatch on the first token (`vec`, `mat`, `dot`, `det`,
    `mul`, `rref`, `inv`, `normalize_inf`, `in_span`, `lin_indep`, `solve`,
@@ -142,7 +143,8 @@ reserved names (a command name can't be a variable name):
   `mul A x` prints it, `b = mul A x` stores it. A new command whose result is
   a vector, matrix or graph goes here, so it is assignable for free.
 - `other_commands()` — definitions, numbers (`dot`, `det`: there is no scalar
-  `Value` kind) and reports. `name = <one of these>` is an error.
+  `Value` kind), reports, and the block words `repeat` / `end` (listed only to
+  reserve the names and report misplaced ones). `name = <one of these>` is an error.
 
 `name = other` copies a value, and a line that is just `name` prints it
 (like `print name`). Both go through `eval_value`, the one evaluator for
@@ -155,8 +157,9 @@ from the user's namespace, keep the set small and stable.
 Assignment evaluates the right-hand side before storing, so a failure leaves
 the target untouched.
 
-REPL tests in `app/app_checks/` drive `execute_line` with streams and assert
-on captured `out`/`err`; mirror that style for new commands.
+REPL tests in `app/app_checks/` drive `evaluate_line` through `run_line`
+(`helpers.hpp`) and assert on captured `out`/`err`; mirror that style for new
+commands. Blocks, scripts and the prompt are tested in `script_tests.cpp`.
 
 ### Explorations (`explorations/`)
 

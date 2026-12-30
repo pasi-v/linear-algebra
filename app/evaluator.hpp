@@ -19,17 +19,4 @@ bool evaluate_line(const std::string &line,
                    std::unordered_map<std::string, Value> &symbols,
                    std::ostream &out);
 
-/**
- * @brief Execute a single REPL line, reporting any error to err.
- * @param line the input line to execute.
- * @param symbols the mutable symbol table.
- * @param out output stream for results.
- * @param err error stream for diagnostics.
- * @return false to signal exit, true to continue.
- */
-bool execute_line(const std::string &line,
-                  std::unordered_map<std::string, Value> &symbols,
-                  std::ostream &out,
-                  std::ostream &err);
-
 #endif

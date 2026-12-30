@@ -8,6 +8,16 @@
 #include <string>
 #include <unordered_map>
 
+// Lines are run with evaluate_line, except for blocks:
+//
+//     repeat <n>
+//         ...
+//     end
+//
+// runs the enclosed lines n times (possibly 0). Blocks can be nested. A block
+// is read to its end before any of it runs. If a line in it fails, the whole
+// block is abandoned, and what earlier lines stored stays stored.
+
 /**
  * @brief Run every line of a script, stopping at the first error.
  *
@@ -34,5 +44,19 @@ bool run_script_file(const std::string &path,
                      std::unordered_map<std::string, Value> &symbols,
                      std::ostream &out,
                      std::ostream &err);
+
+/**
+ * @brief Run lines as they are typed at a prompt, until quit or end of input.
+ *
+ * An error is reported as `error: <message>` and the prompt continues.
+ * @param in the typed lines.
+ * @param symbols the mutable symbol table.
+ * @param out output stream for prompts and results.
+ * @param err error stream for diagnostics.
+ */
+void run_prompt(std::istream &in,
+                std::unordered_map<std::string, Value> &symbols,
+                std::ostream &out,
+                std::ostream &err);
 
 #endif

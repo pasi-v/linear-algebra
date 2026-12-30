@@ -1,4 +1,3 @@
-#include "evaluator.hpp"
 #include "script.hpp"
 #include "value.hpp"
 
@@ -28,15 +27,6 @@ int main(int argc, char *argv[]) {
                    : 1;
     }
 
-    for (std::string line;;) {
-        std::cout << "> " << std::flush;
-        if (!std::getline(std::cin, line)) {
-            break;
-        }
-        if (!execute_line(line, symbols, std::cout, std::cerr)) {
-            break;
-        }
-    }
-
+    run_prompt(std::cin, symbols, std::cout, std::cerr);
     return 0;
 }

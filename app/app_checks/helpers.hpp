@@ -3,6 +3,7 @@
 
 #include "evaluator.hpp"
 
+#include <exception>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -17,7 +18,12 @@ inline EvalResult run_line(const std::string &line,
                            std::unordered_map<std::string, Value> &symbols) {
     std::ostringstream out;
     std::ostringstream err;
-    bool keep_running = execute_line(line, symbols, out, err);
+    bool keep_running = true;
+    try {
+        keep_running = evaluate_line(line, symbols, out);
+    } catch (const std::exception &e) {
+        err << "error: " << e.what() << "\n";
+    }
     return {keep_running, out.str(), err.str()};
 }
 
