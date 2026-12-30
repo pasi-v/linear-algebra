@@ -1,6 +1,25 @@
 # linear-algebra
 Library for linear algebra calculations
 
+## Layout
+
+- `include/`, `src/`, `tests/`: the library
+- `app/`: `la_calc`, a small calculator language on top of the library
+- `explorations/`: `la_calc` scripts that use both to look into something
+
+Run a script, optionally saving its output (`explorations/output/` is not
+tracked by git):
+
+```bash
+make
+bin/la_calc explorations/petersen.la
+mkdir -p explorations/output
+bin/la_calc explorations/petersen.la > explorations/output/petersen.txt
+```
+
+A script stops at its first error, reports the file and line, and exits with
+a nonzero status.
+
 ## Dev Tools
 
 These are the tools I use to develop this project:

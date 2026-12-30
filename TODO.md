@@ -33,6 +33,8 @@
 - take libedit into use
 - scalar values: `Value` has no number kind, so `d = det A` and `s = dot x y`
   are refused. Adding one would also allow `mul c A`.
+- `repeat <n> ... end` block for scripts: `explorations/petersen.la` has to
+  spell out each iteration of its multiply-and-scale loop
 
 
 ## Exploration and learning

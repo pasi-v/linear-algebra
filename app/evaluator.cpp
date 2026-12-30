@@ -631,39 +631,42 @@ void handle_assignment(const std::string &target,
 }
 } // namespace
 
+bool evaluate_line(const std::string &line,
+                   std::unordered_map<std::string, Value> &symbols,
+                   std::ostream &out) {
+    std::string trimmed = trim(line);
+    if (trimmed.empty() || trimmed[0] == '#') {
+        return true;
+    }
+
+    Parser p(trimmed);
+    std::string first = p.parse_identifier();
+
+    if (p.consume('=')) {
+        handle_assignment(first, p, symbols);
+        return true;
+    }
+
+    const std::string &cmd = first;
+    if (is_quit(cmd)) {
+        p.expect_end();
+        return false;
+    }
+    auto other_cmd = other_commands().find(cmd);
+    if (other_cmd != other_commands().end()) {
+        other_cmd->second(p, symbols, out);
+        return true;
+    }
+    print_value(out, eval_value(cmd, p, symbols));
+    return true;
+}
+
 bool execute_line(const std::string &line,
                   std::unordered_map<std::string, Value> &symbols,
                   std::ostream &out,
                   std::ostream &err) {
-    std::string trimmed = trim(line);
-    if (trimmed.empty()) {
-        return true;
-    }
-    if (!trimmed.empty() && trimmed[0] == '#') {
-        return true;
-    }
-
     try {
-        Parser p(trimmed);
-        std::string first = p.parse_identifier();
-
-        if (p.consume('=')) {
-            handle_assignment(first, p, symbols);
-            return true;
-        }
-
-        const std::string &cmd = first;
-        if (is_quit(cmd)) {
-            p.expect_end();
-            return false;
-        }
-        auto other_cmd = other_commands().find(cmd);
-        if (other_cmd != other_commands().end()) {
-            other_cmd->second(p, symbols, out);
-            return true;
-        }
-        print_value(out, eval_value(cmd, p, symbols));
-        return true;
+        return evaluate_line(line, symbols, out);
     } catch (const std::exception &e) {
         err << "error: " << e.what() << "\n";
         return true;

@@ -2,11 +2,14 @@ app/app_checks/evaluator_tests.cpp
 app/app_checks/helpers.hpp
 app/app_checks/main.cpp
 app/app_checks/parser_tests.cpp
+app/app_checks/script_tests.cpp
 app/evaluator.cpp
 app/evaluator.hpp
 app/la_calc.cpp
 app/parser.cpp
 app/parser.hpp
+app/script.cpp
+app/script.hpp
 app/value.hpp
 include/graph/graph.hpp
 include/la/approx.hpp

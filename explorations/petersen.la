@@ -1,0 +1,90 @@
+# Power iteration on the adjacency matrix of the Petersen graph.
+#
+# Multiply a vector by A and scale it by its largest component, repeatedly.
+# The graph is 3-regular, so A times the all-ones vector is 3 times that
+# vector. The eigenvalues of A are 3, 1 and -2, so x should approach all ones,
+# with the error shrinking by about |-2| / 3 per step.
+
+graph P 10
+
+# outer 5-cycle
+edge P 0 1
+edge P 1 2
+edge P 2 3
+edge P 3 4
+edge P 4 0
+
+# spokes
+edge P 0 5
+edge P 1 6
+edge P 2 7
+edge P 3 8
+edge P 4 9
+
+# inner pentagram
+edge P 5 7
+edge P 6 8
+edge P 7 9
+edge P 8 5
+edge P 9 6
+
+A = adj P
+A
+
+# start from a single vertex
+vec x = (1, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+
+# steps 1 to 5
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x
+
+# steps 6 to 10
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x
+
+# steps 11 to 15
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x
+
+# steps 16 to 20
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x = mul A x
+x = normalize_inf x
+x
+
+# each component of A x estimates the dominant eigenvalue, 3
+mul A x

@@ -104,7 +104,11 @@ matching `*_algorithms`-style header over adding members to `Matrix` /
 
 `la_calc` is a line-oriented REPL. The pipeline per line is:
 
-1. `la_calc.cpp` — read a line, dispatch to `execute_line`.
+1. `la_calc.cpp` — at a terminal, read a line and dispatch to `execute_line`,
+   which reports an error and continues. `la_calc <file>` and piped stdin go
+   through `script.cpp` instead: `run_script` calls the throwing
+   `evaluate_line`, stops at the first error, reports it as
+   `<file>:<line>: error: ...`, and the process exits with status 1.
 2. `evaluator.cpp` — dispatch on the first token (`vec`, `mat`, `dot`, `det`,
    `mul`, `rref`, `inv`, `normalize_inf`, `in_span`, `lin_indep`, `solve`,
    `graph`/`digraph`, `edge`, `adj`, `print`, `help`, `quit`/`exit`), parse
@@ -153,6 +157,14 @@ the target untouched.
 
 REPL tests in `app/app_checks/` drive `execute_line` with streams and assert
 on captured `out`/`err`; mirror that style for new commands.
+
+### Explorations (`explorations/`)
+
+`la_calc` scripts (`*.la`, one command per line, `#` comment lines) that use
+the library and app to study something. They are notes, not product code: no
+tests needed. Generated files go in `explorations/output/`, which is
+gitignored. An exploration that needs real control flow should be a small C++
+program against `la::` rather than a reason to grow the script language.
 
 ### Active backlog
 
